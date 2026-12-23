@@ -30,7 +30,7 @@ class StaffListView(PharmacyRoleRequiredMixin, View):
     def get(self, request):
         staff_members = User.objects.filter(
             pharmacy=request.user.pharmacy
-        ).exclude(id=request.user.id).order_by('role', 'name')
+        ).exclude(id=request.user.id).order_by('role', 'username')
 
         return render(request, 'accounts/staff_list.html', {
             'staff_members': staff_members,

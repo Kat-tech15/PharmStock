@@ -49,7 +49,7 @@ class StockListView(PharmacyRoleRequiredMixin, View):
 
     @transaction.atomic
     def post(self, request):
-        if request.role not in ['OWNER', 'PHARMACIST']:
+        if request.user.role not in ['OWNER', 'PHARMACIST']:
             messages.error(request, "You do not have permission to add new medicines.")
             return redirect('stock_list')
 

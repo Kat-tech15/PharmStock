@@ -19,13 +19,16 @@ def _generate_receipt_number():
     return f"RCPT-{stamp}-{suffix}"
 
 
-
 class RecordSaleView(PharmacyRoleRequiredMixin, View):
     """Record a multi-item sale, build receipt items, and deduct stock accordingly."""
-    allowed_roles = ['OWNER', 'PHARMACIST']
+    allowed_roles = ["OWNER", "PHARMACIST"]
 
     def get(self, request):
-        medicines = Medicine.objects.filter(pharmacy=request.user.pharmacy, is_active=True, stock_quantity__gt=0).order_by('name')
+        medicines = Medicine.objects.filter(
+            pharmacy=request.user.pharmacy,
+            is_active=True,
+            stock_quantity__gt=0,
+        ).order_by("name")
         return render(request, "sales/record_sale.html", {
             "medicines": medicines,
             "payment_choices": Sale.PAYMENT_CHOICES,
@@ -34,35 +37,37 @@ class RecordSaleView(PharmacyRoleRequiredMixin, View):
     @transaction.atomic
     def post(self, request):
         pharmacy = request.user.pharmacy
-        med_ids = request.POST.getlist('medicine_id[]')
-        quantities = request.POST.getlist('quantity[]')
-        payment_method = request.POST.get('payment_method', 'CASH').strip()
+        med_ids = request.POST.getlist("medicine_id[]")
+        quantities = request.POST.getlist("quantity[]")
+        payment_method = request.POST.get("payment_method", "CASH").strip()
 
-        valid_methods = [choice[0] for choice in Sale.PAYMENT_CHOICES]
+        valid_methods = {choice[0] for choice in Sale.PAYMENT_CHOICES}
         if payment_method not in valid_methods:
-            payment_method = 'CASH'
+            payment_method = "CASH"
 
         # Merge duplicate medicine rows submitted on the same receipt
         requested_lines = {}
         for i in range(len(med_ids)):
-            med_id = (med_ids[i] if i < len(med_ids) else "").strip()
-            if not med_id:
+            raw_med_id = (med_ids[i] if i < len(med_ids) else "").strip()
+            if not raw_med_id:
                 continue
-            
+
             try:
+                med_id = int(raw_med_id)
                 qty = int((quantities[i] if i < len(quantities) else "0") or 0)
             except ValueError:
-                qty = 0
+                messages.error(request, "Select a valid medicine and enter a quantity of at least 1.")
+                return redirect("record_sale")
 
             if qty <= 0:
                 messages.error(request, "Every selected medicine must have a quantity of at least 1.")
-                return redirect('record_sale')
+                return redirect("record_sale")
 
-            requested_lines['med_id'] = requested_lines.get(med_id, 0) + qty
-        
+            requested_lines[med_id] = requested_lines.get(med_id, 0) + qty
+
         if not requested_lines:
             messages.error(request, "Select at least one medicine before completing the sale.")
-            return redirect('record_sale')
+            return redirect("record_sale")
 
         receipt_number = _generate_receipt_number()
         sale = Sale.objects.create(
@@ -79,7 +84,7 @@ class RecordSaleView(PharmacyRoleRequiredMixin, View):
             try:
                 updated_med = deduct_stock_for_sale(
                     pharmacy=pharmacy,
-                    medicine_id=medicine_id,
+                    medicine_id=med_id,
                     quantity=qty,
                     user=request.user,
                     receipt_number=receipt_number,
@@ -87,16 +92,16 @@ class RecordSaleView(PharmacyRoleRequiredMixin, View):
             except Medicine.DoesNotExist:
                 transaction.set_rollback(True)
                 messages.error(request, "One of the selected medicines was not found.")
-                return redirect('record_sale')
+                return redirect("record_sale")
             except ValidationError as exc:
                 transaction.set_rollback(True)
                 messages.error(request, exc.message)
-                return redirect('record_sale')
+                return redirect("record_sale")
 
             line_total = updated_med.unit_price * qty
             SaleItem.objects.create(
                 sale=sale,
-                medicine=medicine,
+                medicine=updated_med,
                 quantity=qty,
                 unit_price=updated_med.unit_price,
                 line_total=line_total,
@@ -107,7 +112,7 @@ class RecordSaleView(PharmacyRoleRequiredMixin, View):
                 low_stock_alerts.append(
                     f"{updated_med.name} ({updated_med.stock_quantity} left)"
                 )
-            
+
         sale.total_amount = total_amount
         sale.save(update_fields=["total_amount"])
 
@@ -116,8 +121,8 @@ class RecordSaleView(PharmacyRoleRequiredMixin, View):
             f"Sale {sale.receipt_number} saved (KES {sale.total_amount}). Stock deducted.",
         )
         if low_stock_alerts:
-            messages.warning(request, "Restock needed: "+", ".join(low_stock_alerts))
-        return redirect('sale_detail', sale_id=sale.id)
+            messages.warning(request, "Restock needed: " + ", ".join(low_stock_alerts))
+        return redirect("sale_detail", sale_id=sale.id)
 
 class SaleListView(PharmacyRoleRequiredMixin, View):
     """List completed receipts for the current pharmacy."""
@@ -188,7 +193,7 @@ class DailySummaryView(PharmacyRoleRequiredMixin, View):
             total=Sum("total_amount", default=Decimal("0.00")),
             count=Count("id"),
         )
-        if row in grouped:
+        for row in grouped:
             method = row["payment_method"]
             if method in method_totals:
                 method_totals[method] = row["total"]
