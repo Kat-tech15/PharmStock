@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.contrib.auth import login
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError, PermissionDenied
 from django.db import IntegrityError, transaction
@@ -22,6 +23,34 @@ class HomeRedirectView(LoginRequiredMixin, View):
             return redirect('stock_list')
 
         raise PermissionDenied("Your account is not assigned to an active pharmacy.")
+
+class PharmacyLoginView(View):
+    """Sign in active users"""
+
+    def get(self, request):
+        if request.user.is_authenticated:
+            return redirect("home")
+        return render(request, 'accounts/login.html')
+
+    def post(self, request):
+        username = request.POST.get("username", "").strip()
+        password = request.POST.get("password", "")
+
+        user = User.objects.filter(username=username).first()
+        if user is None or not user.check_password(password):
+            messages.error(request, "Invalid username or password. Please try again.")
+            return render(request, 'accounts/login.html', {"username": username})
+
+        if not user.is_active:
+            messages.warning(
+                request,
+                "Your account has been deactivated. Please contact the pharmacy owner to have it acticated.",
+            )
+            return render(request, 'accounts/login.html', {'username': username})
+
+        login(request, user)
+        next_url = request.POST.get('next') or request.POST.get("next")
+        return redirect(next_url or 'home')
 
 class StaffListView(PharmacyRoleRequiredMixin, View):
     """List staff in owner's pharmacy and create new Pharmacist accounts."""
