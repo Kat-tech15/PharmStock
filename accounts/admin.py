@@ -2,10 +2,11 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from .models import Pharmacy, User
 
+
 @admin.register(Pharmacy)
 class PharmacyAdmin(admin.ModelAdmin):
-    list_display = ("name", "location", "is_active", "created_at")
-    list_filter = ("is_active")
+    list_display = ("name", "location", "phone", "is_active", "created_at")
+    list_filter = ("is_active",)
     search_fields = ("name", "location")
 
 

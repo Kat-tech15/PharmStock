@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}New Sale | PharmaStock{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0 text-rx">Record Pharmacy Sale</h1>
+  <a href="{% url 'sale_list' %}" class="btn btn-outline-secondary btn-sm">Sales History</a>
+</div>
+
+<form method="post" action="{% url 'record_sale' %}" class="card shadow-sm">
+  {% csrf_token %}
+  <div class="card-body">
+    <div id="saleRows" class="vstack gap-2 mb-3">
+      <div class="row g-2 align-items-end sale-row">
+        <div class="col-md-6">
+          <label class="form-label small">Medicine</label>
+          <select name="medicine_id[]" class="form-select med-select" required>
+            <option value="">Select medicine...</option>
+            {% for med in medicines %}
+              <option value="{{ med.id }}" data-price="{{ med.unit_price }}" data-stock="{{ med.stock_quantity }}">
+                {{ med.name }} ({{ med.unit }}) — KES {{ med.unit_price }} | {{ med.stock_quantity }} left
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small">Quantity</label>
+          <input type="number" name="quantity[]" min="1" value="1" class="form-control qty-input" required>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small">Line Total</label>
+          <input type="text" class="form-control line-total" value="0.00" readonly>
+        </div>
+        <div class="col-md-2">
+          <button type="button" class="btn btn-outline-danger w-100 remove-row">Remove</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 border-top pt-3">
+      <button type="button" id="addRowBtn" class="btn btn-outline-secondary btn-sm">+ Add Another Medicine</button>
+
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <div>
+          <label class="form-label small mb-1">Payment Method</label>
+          <select name="payment_method" class="form-select form-select-sm">
+            {% for value, label in payment_choices %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="text-end">
+          <div class="small text-body-secondary">Estimated Total</div>
+          <div class="h5 mb-0 text-rx">KES <span id="grandTotal">0.00</span></div>
+        </div>
+        <button type="submit" class="btn btn-rx">Complete Sale &amp; Deduct Stock</button>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const container = document.getElementById("saleRows");
+    const addBtn = document.getElementById("addRowBtn");
+    const grandTotalEl = document.getElementById("grandTotal");
+
+    function recalc() {
+      let total = 0;
+      container.querySelectorAll(".sale-row").forEach(function (row) {
+        const select = row.querySelector(".med-select");
+        const qtyInput = row.querySelector(".qty-input");
+        const lineEl = row.querySelector(".line-total");
+        const option = select.options[select.selectedIndex];
+        const price = parseFloat(option ? option.getAttribute("data-price") : "0") || 0;
+        const maxStock = parseInt(option ? option.getAttribute("data-stock") : "0", 10);
+        if (maxStock > 0) {
+          qtyInput.max = maxStock;
+        } else {
+          qtyInput.removeAttribute("max");
+        }
+        const qty = parseInt(qtyInput.value || "0", 10) || 0;
+        const line = price * qty;
+        lineEl.value = line.toFixed(2);
+        total += line;
+      });
+      grandTotalEl.textContent = total.toFixed(2);
+    }
+
+    addBtn.addEventListener("click", function () {
+      const first = container.querySelector(".sale-row");
+      const clone = first.cloneNode(true);
+      clone.querySelector(".med-select").value = "";
+      clone.querySelector(".qty-input").value = "1";
+      clone.querySelector(".line-total").value = "0.00";
+      container.appendChild(clone);
+    });
+
+    container.addEventListener("input", recalc);
+    container.addEventListener("change", recalc);
+    container.addEventListener("click", function (event) {
+      if (event.target.classList.contains("remove-row") && container.querySelectorAll(".sale-row").length > 1) {
+        event.target.closest(".sale-row").remove();
+        recalc();
+      }
+    });
+  })();
+</script>
+{% endblock %}

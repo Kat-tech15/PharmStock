@@ -1,0 +1,45 @@
+<!-- templates/sales/sale_list.html -->
+{% extends "base.html" %}
+{% block title %}Sales | PharmaStock{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0 text-rx">Completed Sales</h1>
+  <a href="{% url 'record_sale' %}" class="btn btn-rx btn-sm">+ New Sale</a>
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Receipt #</th>
+          <th>Date &amp; Time</th>
+          <th>Payment</th>
+          <th>Total (KES)</th>
+          <th>Served By</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sale in sales %}
+          <tr>
+            <td class="fw-medium">{{ sale.receipt_number }}</td>
+            <td class="small">{{ sale.created_at|date:"Y-m-d H:i" }}</td>
+            <td>{{ sale.get_payment_method_display }}</td>
+            <td class="fw-semibold">{{ sale.total_amount }}</td>
+            <td class="small">{{ sale.served_by.username }}</td>
+            <td class="text-end">
+              <a href="{% url 'sale_detail' sale.id %}" class="btn btn-outline-secondary btn-sm">Receipt</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="text-center py-4 text-body-secondary">No sales recorded yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Daily Summary | PharmaStock{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h4 mb-0 text-rx">Daily Sales &amp; Low-Stock Summary</h1>
+    <div class="small text-body-secondary">
+      {{ request.user.pharmacy.name }} &middot; {{ selected_date|date:"Y-m-d" }}
+    </div>
+  </div>
+
+  <form method="get" action="{% url 'daily_summary' %}" class="d-flex gap-2 align-items-center no-print">
+    <input
+      type="date"
+      name="date"
+      value="{{ selected_date|date:'Y-m-d' }}"
+      class="form-control form-control-sm"
+    >
+    <button type="submit" class="btn btn-rx btn-sm">Load Date</button>
+    <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm">Print</button>
+  </form>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-body-secondary">Total Sales</div>
+        <div class="h4 mb-1 text-rx">KES {{ grand_total|floatformat:2 }}</div>
+        <div class="small text-body-secondary">{{ receipt_count }} receipt{{ receipt_count|pluralize }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-body-secondary">Cash</div>
+        <div class="h4 mb-1">KES {{ cash_total|floatformat:2 }}</div>
+        <div class="small text-body-secondary">{{ cash_count }} receipt{{ cash_count|pluralize }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-body-secondary">M-Pesa</div>
+        <div class="h4 mb-1 text-success">KES {{ mpesa_total|floatformat:2 }}</div>
+        <div class="small text-body-secondary">{{ mpesa_count }} receipt{{ mpesa_count|pluralize }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-body-secondary">Card</div>
+        <div class="h4 mb-1">KES {{ card_total|floatformat:2 }}</div>
+        <div class="small text-body-secondary">{{ card_count }} receipt{{ card_count|pluralize }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-header fw-semibold">Medicines Sold on {{ selected_date|date:"Y-m-d" }}</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Medicine</th>
+              <th>Unit</th>
+              <th class="text-end">Qty Sold</th>
+              <th class="text-end">Revenue (KES)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in top_items %}
+              <tr>
+                <td class="fw-medium">{{ row.medicine__name }}</td>
+                <td>{{ row.medicine__unit }}</td>
+                <td class="text-end">{{ row.units_sold }}</td>
+                <td class="text-end fw-semibold">{{ row.revenue|floatformat:2 }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="4" class="text-center py-4 text-body-secondary">
+                  No sales recorded on this date.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Low-Stock Medicines ({{ low_stock_items|length }})</span>
+        <a href="{% url 'stock_list' %}?filter=low" class="btn btn-outline-warning btn-sm no-print">Restock</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Medicine</th>
+              <th class="text-end">In Stock</th>
+              <th class="text-end">Reorder At</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for med in low_stock_items %}
+              <tr class="table-warning">
+                <td class="fw-medium">{{ med.name }} ({{ med.unit }})</td>
+                <td class="text-end fw-bold text-danger">{{ med.stock_quantity }}</td>
+                <td class="text-end">{{ med.reorder_level }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="3" class="text-center py-4 text-body-secondary">
+                  All active medicines are above their reorder level.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

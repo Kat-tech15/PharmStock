@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Stock Ledger | PharmaStock{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0 text-rx">Stock Movement Ledger</h1>
+  <a href="{% url 'stock_list' %}" class="btn btn-outline-secondary btn-sm">Back to Stock</a>
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Date &amp; Time</th>
+          <th>Medicine</th>
+          <th>Type</th>
+          <th>Change</th>
+          <th>Balance After</th>
+          <th>Note</th>
+          <th>Recorded By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for mv in movements %}
+          <tr>
+            <td class="small">{{ mv.created_at|date:"Y-m-d H:i" }}</td>
+            <td class="fw-medium">{{ mv.medicine.name }}</td>
+            <td>
+              {% if mv.movement_type == "RESTOCK" %}
+                <span class="badge bg-success">Restock</span>
+              {% elif mv.movement_type == "SALE" %}
+                <span class="badge bg-primary">Sale</span>
+              {% else %}
+                <span class="badge bg-secondary">Adjustment</span>
+              {% endif %}
+            </td>
+            <td class="fw-semibold {% if mv.quantity_change > 0 %}text-success{% else %}text-danger{% endif %}">
+              {{ mv.quantity_change|stringformat:"+d" }}
+            </td>
+            <td>{{ mv.balance_after }}</td>
+            <td class="small">{{ mv.note|default:"-" }}</td>
+            <td class="small">{{ mv.created_by.username }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-4 text-body-secondary">No stock movements recorded yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

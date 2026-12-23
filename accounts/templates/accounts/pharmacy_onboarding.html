@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Pharmacies | PharmaStock{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0 text-rx">Pharmacy Onboarding</h1>
+    <div class="small text-body-secondary">Register a pharmacy and its first owner account</div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-semibold">New Pharmacy &amp; Owner Account</div>
+  <div class="card-body">
+    <form method="post" action="{% url 'pharmacy_onboarding' %}" class="row g-3">
+      {% csrf_token %}
+      <div class="col-12">
+        <div class="small fw-semibold text-rx text-uppercase">Pharmacy Details</div>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small">Pharmacy Name</label>
+        <input type="text" name="pharmacy_name" class="form-control" placeholder="e.g. Pwani Care Pharmacy" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small">Location</label>
+        <input type="text" name="location" class="form-control" placeholder="e.g. Kilifi Township">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Phone</label>
+        <input type="text" name="phone" class="form-control" placeholder="+254 7XX XXX XXX">
+      </div>
+
+      <div class="col-12 border-top pt-3">
+        <div class="small fw-semibold text-rx text-uppercase">First Owner Account</div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Owner Username</label>
+        <input type="text" name="owner_username" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">First Name</label>
+        <input type="text" name="owner_first_name" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Last Name</label>
+        <input type="text" name="owner_last_name" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Email (Optional)</label>
+        <input type="email" name="owner_email" class="form-control">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small">Initial Password</label>
+        <input type="password" name="owner_password" class="form-control" required>
+      </div>
+      <div class="col-md-8 d-flex align-items-end justify-content-end">
+        <button type="submit" class="btn btn-rx">Register Pharmacy &amp; Owner</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Pharmacy</th>
+          <th>Location</th>
+          <th>Phone</th>
+          <th>Owner(s)</th>
+          <th>Accounts</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in pharmacy_rows %}
+          <tr>
+            <td class="fw-medium">{{ row.pharmacy.name }}</td>
+            <td>{{ row.pharmacy.location|default:"-" }}</td>
+            <td class="small">{{ row.pharmacy.phone|default:"-" }}</td>
+            <td class="small">
+              {% for owner in row.owners %}
+                {{ owner.username }}{% if not forloop.last %}, {% endif %}
+              {% empty %}
+                -
+              {% endfor %}
+            </td>
+            <td>{{ row.staff_count }}</td>
+            <td>
+              {% if row.pharmacy.is_active %}
+                <span class="badge bg-success">Active</span>
+              {% else %}
+                <span class="badge bg-secondary">Suspended</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <form method="post" action="{% url 'toggle_pharmacy_status' row.pharmacy.id %}" class="d-inline">
+                {% csrf_token %}
+                {% if row.pharmacy.is_active %}
+                  <button type="submit" class="btn btn-outline-danger btn-sm">Suspend</button>
+                {% else %}
+                  <button type="submit" class="btn btn-rx-emerald btn-sm">Activate</button>
+                {% endif %}
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-4 text-body-secondary">
+              No pharmacies registered yet.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

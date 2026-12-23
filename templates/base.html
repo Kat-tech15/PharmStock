@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PharmaStock{% endblock %}</title>
+  <script>
+    (function () {
+      const saved = localStorage.getItem("pharmastock-theme");
+      const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-bs-theme", saved || preferred);
+    })();
+  </script>
+  <link href="https://jsdelivr.net" rel="stylesheet">
+  <style>
+    :root,
+    [data-bs-theme="light"] {
+      --rx-primary: #0d9488;
+      --rx-primary-hover: #0f766e;
+      --rx-accent: #059669;
+      --rx-nav-bg: #0f4c5c;
+      --rx-surface: #f0fdfa;
+    }
+
+    [data-bs-theme="dark"] {
+      --rx-primary: #14b8a6;
+      --rx-primary-hover: #2dd4bf;
+      --rx-accent: #10b981;
+      --rx-nav-bg: #0a2e36;
+      --rx-surface: #0f172a;
+    }
+
+    body {
+      background-color: var(--rx-surface);
+      min-height: 100vh;
+    }
+
+    .rx-navbar {
+      background-color: var(--rx-nav-bg);
+    }
+
+    .btn-rx {
+      background-color: var(--rx-primary);
+      border-color: var(--rx-primary);
+      color: #ffffff;
+    }
+
+    .btn-rx:hover,
+    .btn-rx:focus {
+      background-color: var(--rx-primary-hover);
+      border-color: var(--rx-primary-hover);
+      color: #ffffff;
+    }
+
+    .btn-rx-emerald {
+      background-color: var(--rx-accent);
+      border-color: var(--rx-accent);
+      color: #ffffff;
+    }
+
+    .text-rx {
+      color: var(--rx-primary);
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark rx-navbar shadow-sm mb-4 no-print">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" href="{% url 'stock_list' %}">
+        + PharmaStock
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        {% if user.is_authenticated %}
+          <ul class="navbar-nav me-auto">
+            {% if user.role == 'SUPER_ADMIN' %}
+                <li class="nav-item">
+                    <a href="{% url 'pharmacy_onboarding' %}" class="nav-link">Pharmacies</a>
+                </li>
+            {% endif %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'stock_list' %}">
+                Stock
+                {% if low_stock_count %}
+                  <span class="badge bg-warning text-dark ms-1">{{ low_stock_count }} Low</span>
+                {% endif %}
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'record_sale' %}">New Sale</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'sale_list' %}">Sales</a>
+            </li>
+            {% if user.role in "OWNER,PHARMACIST" %}
+              <li class="nav-item">
+                <a class="nav-link" href="{% url 'stock_movements' %}">Stock Ledger</a>
+              </li>
+              <li class="nav-item">
+                <a href="{% url 'daily_summary' %}" class="nv-link">Daily Summary</a>
+              </li>
+              <li class="nav-item">
+                <a href="{% url 'staff_list' %}" class="nav-link">Staff</a>
+              </li>
+            {% endif %}
+          </ul>
+        {% endif %}
+
+        <div class="d-flex align-items-center gap-2 ms-auto">
+          <button type="button" id="themeToggle" class="btn btn-outline-light btn-sm" aria-label="Toggle color theme">
+            Dark Mode
+          </button>
+          {% if user.is_authenticated %}
+            <span class="navbar-text small text-light opacity-75 d-none d-md-inline">
+              {{ user.pharmacy.name|default:user.username }} ({{ user.get_role_display }})
+            </span>
+            <form method="post" action="{% url 'logout' %}" class="m-0">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-light btn-sm">Logout</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container pb-5">
+    {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show no-print" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+
+    {% if user.is_authenticated and low_stock_count %}
+      <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 no-print" role="alert">
+        <div>
+          <strong>Restock needed:</strong>
+          {% for item in low_stock_medicines %}
+            {{ item.name }} ({{ item.stock_quantity }} left){% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        </div>
+        <a href="{% url 'stock_list' %}?filter=low" class="btn btn-warning btn-sm">View Low Stock</a>
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="https://jsdelivr.net"></script>
+  <script>
+    (function () {
+      const btn = document.getElementById("themeToggle");
+      function syncLabel() {
+        const current = document.documentElement.getAttribute("data-bs-theme") || "light";
+        btn.textContent = current === "dark" ? "Light Mode" : "Dark Mode";
+      }
+      syncLabel();
+      btn.addEventListener("click", function () {
+        const current = document.documentElement.getAttribute("data-bs-theme") || "light";
+        const next = current === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-bs-theme", next);
+        localStorage.setItem("pharmastock-theme", next);
+        syncLabel();
+      });
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

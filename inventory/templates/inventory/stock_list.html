@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Stock | PharmaStock{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0 text-rx">Medicine Inventory</h1>
+    <div class="small text-body-secondary">{{ request.user.pharmacy.name }}</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'stock_list' %}?filter=low" class="btn btn-outline-warning btn-sm">
+      Low Stock ({{ low_stock_items|length }})
+    </a>
+    <a href="{% url 'stock_list' %}" class="btn btn-outline-secondary btn-sm">All</a>
+    <a href="{% url 'record_sale' %}" class="btn btn-rx-emerald btn-sm">New Sale</a>
+    {% if request.user.role in "OWNER,PHARMACIST" %}
+      <button type="button" class="btn btn-rx btn-sm" data-bs-toggle="collapse" data-bs-target="#addMedicineCard">
+        + Add Medicine
+      </button>
+    {% endif %}
+  </div>
+</div>
+
+{% if request.user.role in "OWNER,PHARMACIST" %}
+  <div class="collapse mb-4" id="addMedicineCard">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Register New Medicine</div>
+      <div class="card-body">
+        <form method="post" action="{% url 'stock_list' %}" class="row g-3">
+          {% csrf_token %}
+          <div class="col-md-4">
+            <label class="form-label small">Medicine Name</label>
+            <input type="text" name="name" class="form-control" placeholder="e.g. Amoxicillin 500mg" required>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">Unit</label>
+            <input type="text" name="unit" class="form-control" value="Pack" placeholder="Pack / Bottle">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">SKU (Optional)</label>
+            <input type="text" name="sku" class="form-control">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">Price (KES)</label>
+            <input type="number" name="unit_price" step="0.01" min="0" class="form-control" required>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">Opening Stock</label>
+            <input type="number" name="stock_quantity" min="0" value="0" class="form-control">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">Reorder Level</label>
+            <input type="number" name="reorder_level" min="0" value="10" class="form-control">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small">Expiry Date</label>
+            <input type="date" name="expiry_date" class="form-control">
+          </div>
+          <div class="col-md-7 d-flex align-items-end justify-content-end">
+            <button type="submit" class="btn btn-rx">Save Medicine</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+<form method="get" class="mb-3">
+  <div class="input-group">
+    <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search medicine by name...">
+    <button class="btn btn-outline-secondary" type="submit">Search</button>
+  </div>
+</form>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Medicine</th>
+          <th>Unit</th>
+          <th>Price (KES)</th>
+          <th>In Stock</th>
+          <th>Reorder At</th>
+          <th>Expiry</th>
+          <th>Status</th>
+          {% if request.user.role in "OWNER,PHARMACIST" %}
+            <th>Quick Restock</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for med in medicines %}
+          <tr class="{% if med.is_low_stock %}table-warning{% endif %}">
+            <td class="fw-medium">{{ med.name }}</td>
+            <td>{{ med.unit }}</td>
+            <td>{{ med.unit_price }}</td>
+            <td class="fw-bold">{{ med.stock_quantity }}</td>
+            <td>{{ med.reorder_level }}</td>
+            <td>{{ med.expiry_date|default:"-" }}</td>
+            <td>
+              {% if med.is_low_stock %}
+                <span class="badge bg-danger">Restock Needed</span>
+              {% else %}
+                <span class="badge bg-success">In Stock</span>
+              {% endif %}
+            </td>
+            {% if request.user.role in "OWNER,PHARMACIST" %}
+              <td>
+                <form method="post" action="{% url 'restock_medicine' med.id %}" class="d-flex gap-1">
+                  {% csrf_token %}
+                  <input type="number" name="quantity" min="1" class="form-control form-control-sm" style="width: 72px;" placeholder="Qty" required>
+                  <input type="text" name="note" class="form-control form-control-sm" style="width: 130px;" placeholder="Supplier / note">
+                  <button type="submit" class="btn btn-rx-emerald btn-sm">Add</button>
+                </form>
+              </td>
+            {% endif %}
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="8" class="text-center py-4 text-body-secondary">No medicines found.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
