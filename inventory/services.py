@@ -2,7 +2,8 @@
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F
-
+from datetime import timedelta
+from django.utils import timezone
 from .models import Medicine, StockMovement
 
 
@@ -60,10 +61,20 @@ def deduct_stock_for_sale(*, pharmacy, medicine_id, quantity, user, receipt_numb
     )
     return medicine
 
-
 def get_low_stock_medicines(pharmacy):
     return Medicine.objects.filter(
         pharmacy=pharmacy,
         is_active=True,
         stock_quantity__lte=F("reorder_level"),
     ).order_by("stock_quantity", "name")
+
+def get_expiring_soon_medicines(pharmacy, days=30):
+    today = timezone.localdate()
+    cutoff = today + timedelta(days=days)
+    return Medicine.objects.filter(
+        pharmacy=pharmacy,
+        is_active=True,
+        stock_quantity__gt=0,
+        expiry_date__isnull=False,
+        expiry_date__lte=cutoff,
+    ).order_by("expiry_date", "name")

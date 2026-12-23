@@ -7,7 +7,8 @@ from django.views import View
 from django.core.exceptions import ValidationError
 from accounts.mixins import PharmacyRoleRequiredMixin
 from django.utils import timezone
-from inventory.services import deduct_stock_for_sale, get_low_stock_medicinew 
+from inventory.models import Medicine
+from inventory.services import deduct_stock_for_sale, get_low_stock_medicines
 from .models import Sale, SaleItem
 from datetime import date, datetime, time, timedelta
 from django.db.models import Count, Sum
@@ -57,7 +58,7 @@ class RecordSaleView(PharmacyRoleRequiredMixin, View):
                 messages.error(request, "Every selected medicine must have a quantity of at least 1.")
                 return redirect('record_sale')
 
-            requested_lines['med_id'] = requsted_lines.get(med_id, 0) + qty
+            requested_lines['med_id'] = requested_lines.get(med_id, 0) + qty
         
         if not requested_lines:
             messages.error(request, "Select at least one medicine before completing the sale.")

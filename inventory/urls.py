@@ -5,5 +5,6 @@ from . import views
 urlpatterns = [
     path('', views.StockListView.as_view(), name='stock_list'),
     path('<int:medicine_id>/restock/', views.RestockMedicineView.as_view(), name='restock_medicine'),
+    path('<int:medicine_id>/edit/', views.EditMedicineView.as_view(), name='edit_medicine'),
     path('movements/', views.StockMovementListView.as_view(), name='stock_movements'),
 ]

@@ -1,4 +1,4 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -7,7 +7,9 @@ from django.db.models import F
 from  django.views import View
 from accounts.mixins import PharmacyRoleRequiredMixin
 from .models import Medicine, StockMovement
-from .services import get_low_stock_medicines, restock_medicine
+from .services import get_low_stock_medicines, restock_medicine, get_expiring_soon_medicines
+from datetime import date, timedelta
+from django.utils import timezone
 
 class StockListView(PharmacyRoleRequiredMixin, View):
     """Display pharmacy stock, filter low-stock items, and add new medicines."""
@@ -15,21 +17,33 @@ class StockListView(PharmacyRoleRequiredMixin, View):
 
     def get(self, request):
         pharmacy = request.user.pharmacy
+        today = timezone.localdate()
+        active_filter =request.GET.get('filter', '').strip()
         medicines = Medicine.objects.filter(pharmacy=pharmacy, is_active=True)
 
         query = request.GET.get('q', '').strip()
         if query:
             medicines = medicines.filter(name__icontains=query)
 
-
-        if request.GET.get('filter') == 'low':
+        if active_filter == 'low':
             medicines = medicines.filter(stock_quantity__lte=F('reorder_level'))
 
+        elif active_filter == 'expiring':
+            medicines = medicines.filter(
+                stock_quantity__gt=0,
+                expiry_date__isnull=False,
+                expiry_date__lte=today + timedelta(days=30),
+            ).order_by('expiry_date', 'name')
+
         low_stock_items = get_low_stock_medicines(pharmacy)
+        expiring_soon_items = get_expiring_soon_medicines(pharmacy, days=30)
 
         return render(request, "inventory/stock_list.html", {
             "medicines": medicines,
             "low_stock_items": low_stock_items,
+            "expiring_soon_items": expiring_soon_items,
+            "active_filter": active_filter,
+            "today": today,
             "query": query,
         })
 
@@ -129,3 +143,52 @@ class StockMovementListView(PharmacyRoleRequiredMixin, View):
         return render(request, "inventory/movement_list.html", {
             "movements": movements,
         })
+
+class EditMedicineView(PharmacyRoleRequiredMixin, View):
+    """Update unit_price, reoder_level, and expiry_date without altering stock_quantity."""
+    allowed_roles = ['OWNER', 'PHARMACIST']
+
+    @transaction.atomic
+    def post(self, request, medicine_id):
+        medicine = get_object_or_404(
+            Medicine.objects.select_for_update(),
+            id=medicine_id,
+            pharmacy=request.user.pharmacy,
+            is_active=True,
+        )
+
+        raw_price = request.POST.get('unit_price', '').strip()
+        raw_order = request.POST.get('reorder_level', '').strip()
+        raw_expiry = request.POST.get('expiry_date', '').strip()
+
+        try:
+            unit_price = Decimal(raw_price)
+            reorder_level = int(raw_order)
+        except (InvalidOperation, ValueError):
+            messages.error(request, "Enter valid numbers for price and reorder level.")
+            return redirect('stock_list')
+
+        if unit_price < 0 or reorder_level < 0:
+            messages.error(request, "Price and reorder level cannot be negative.")
+            return redirect('stock_list')
+
+        expiry_date = None
+        if raw_expiry:
+            try:
+                expiry_date = date.fromisoformat(raw_expiry)
+            except ValueError:
+                messages.error(request, "Enter a valid expiry date (YYYY-MM-DD).")
+                return redirect('stock_list')
+
+        medicine.unit_price = unit_price
+        medicine.reorder_level = reorder_level
+        medicine.expiry_date = expiry_date
+        medicine.save(update_fields=['unit_price', 'reorder_level', 'expiry_date', 'updated_at'])
+
+        messages.success(request, f"Updated settings for {medicine.name}.")
+        if medicine.is_low_stock:
+            messages.warning(
+                request,
+                f"Restock needed: {medicine.name} ({medicine.stock_quantity} left, reorder at {medicine.reorder_level})."
+            )
+        return redirect('stock_list')

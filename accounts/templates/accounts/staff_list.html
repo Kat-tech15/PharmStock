@@ -60,6 +60,7 @@
           <th>Role</th>
           <th>Email</th>
           <th>Status</th>
+          <th>Reset Password</th>
           <th class="text-end">Action</th>
         </tr>
       </thead>
@@ -77,6 +78,20 @@
                 <span class="badge bg-secondary">Disabled</span>
               {% endif %}
             </td>
+            <td>
+              <form method="post" action="{% url 'reset_staff_password' member.id %}" class="d-flex gap-1">
+                {% csrf_token %}
+                <input 
+                  type="password"
+                  name="new_password"
+                  class="form-control form-control-sm"
+                  style="width: 150px;"
+                  placeholder="New password"
+                  required
+                >
+                <button type="submit" class="btn btn-rx btn-sm">Reset</button>
+              </form>
+            </td>
             <td class="text-end">
               <form method="post" action="{% url 'toggle_staff_status' member.id %}" class="d-inline">
                 {% csrf_token %}
@@ -90,7 +105,7 @@
           </tr>
         {% empty %}
           <tr>
-            <td colspan="6" class="text-center py-4 text-body-secondary">
+            <td colspan="7" class="text-center py-4 text-body-secondary">
               No pharmacists or cashiers added yet.
             </td>
           </tr>

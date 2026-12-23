@@ -1,8 +1,9 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ValidationError, PermissionDenied
 from django.db import IntegrityError, transaction
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views import View
 from .mixins import PharmacyRoleRequiredMixin, SuperAdminRequiredMixin
 from .models import User, Pharmacy
@@ -10,6 +11,17 @@ from .models import User, Pharmacy
 ASSIGNABLE_ROLES = [
     ('PHARMACIST', 'Pharmacist')
 ]
+
+class HomeRedirectView(LoginRequiredMixin, View):
+    """Route authenticated users to their role's landing page."""
+    def get(self, request):
+        if request.user.role == "SUPER_ADMIN":
+            return redirect('pharmacy_onboarding')
+
+        if getattr(request.user, "pharmacy_id", None) and request.user.pharmacy.is_active:
+            return redirect('stock_list')
+
+        raise PermissionDenied("Your account is not assigned to an active pharmacy.")
 
 class StaffListView(PharmacyRoleRequiredMixin, View):
     """List staff in owner's pharmacy and create new Pharmacist accounts."""
@@ -69,7 +81,7 @@ class StaffListView(PharmacyRoleRequiredMixin, View):
                 is_staff=False,
                 is_superuser=False,
             )
-        except IntergrityError:
+        except IntegrityError:
             messages.error(request, f"Username '{username}' is already taken.")
             return redirect('staff_list')
 
@@ -89,7 +101,7 @@ class ToggleStaffStatusView(PharmacyRoleRequiredMixin, View):
             role__in=[value for value, _ in ASSIGNABLE_ROLES],
         )
         member.is_active = not member.is_active
-        member.save(update_fields["is_active"])
+        member.save(update_fields=["is_active"])
 
         state = "activated" if member.is_active else "deactivated"
         messages.success(request, f"Account '{member.username}' {state}.")
@@ -120,7 +132,99 @@ class ResetStaffPasswordView(PharmacyRoleRequiredMixin, View):
             return redirect('staff_list')
 
         member.set_password(new_password)
-        member.save(update_fields['password'])
+        member.save(update_fields=['password'])
 
         messages.success(request, f"Password updated for '{member.username}'.")
         return redirect('staff_list')
+
+class PharmacyOnboardingView(SuperAdminRequiredMixin, View):
+    """List all registered pharmacies and onboard a new pharmacy with its first Owner."""
+
+    def get(self, request):
+        pharmacies = Pharmacy.objects.prefetch_related("staff").order_by("-created_at")
+        rows = []
+        for pharmacy in pharmacies:
+            owners = [u for u in pharmacy.staff.all() if u.role == 'OWNER']
+            rows.append({
+                "pharmacy": pharmacy,
+                "owners": owners,
+                "staff_count": len(pharmacy.staff.all()),
+            })
+
+        return render(request, 'accounts/pharmacy_onboarding.html', {
+            "pharmacy_rows": rows,
+        })
+
+    @transaction.atomic
+    def post(self, request):
+        pharmacy_name = request.POST.get('pharmacy_name', '').strip()
+        location = request.POST.get('location', '').strip()
+        phone = request.POST.get('phone', '').strip()
+
+        owner_username = request.POST.get('owner_username', '').strip()
+        owner_first_name = request.POST.get('owner_first_name', '').strip()
+        owner_last_name = request.POST.get('owner_last_name', '').strip()
+        owner_email = request.POST.get('owner_email', '').strip()
+        owner_password = request.POST.get('owner_password', '')
+
+        if not pharmacy_name or not owner_username or not owner_password:
+            messages.error(request, "Pharmacy name, owner username, and initial password are required.")
+            return redirect('pharmacy_onboarding')
+
+        pharmacy = Pharmacy.objects.create(
+            name=pharmacy_name,
+            location=location,
+            phone=phone,
+            is_active=True
+        )
+
+        candidate = User(
+            username=owner_username,
+            first_name=owner_first_name,
+            last_name=owner_last_name,
+            email=owner_email,
+            role='OWNER',
+            pharmacy=pharmacy,
+        )
+        try:
+            validate_password(owner_password, user=candidate)
+        except ValidationError as exc:
+            transaction.set_rollback(True)
+            messages.error(request, " ".join(exc.messages))
+            return redirect('pharmacy_onboarding')
+
+        try:
+            User.objects.create_user(
+                username=owner_username,
+                email=owner_email,
+                password=owner_password,
+                first_name=owner_first_name,
+                last_name=owner_last_name,
+                role='OWNER',
+                pharmacy=pharmacy,
+                is_staff=False,
+                is_superuser=False,
+            )
+        except IntegrityError:
+            transaction.set_rollback(True)
+            messages.error(request, f"Username '{owner_username}' is already taken.")
+            return redirect('pharmacy_onboarding')
+
+        messages.success(
+            request,
+            f"Onboarded '{pharmacy_name}' with owner '{owner_username}'.",
+        )
+        return redirect("pharmacy_onboarding")
+
+class TogglePharmacyStatusView(SuperAdminRequiredMixin, View):
+    """Enable or suspenf a pharmacy across all of its assigned accounts."""
+
+    @transaction.atomic
+    def post(self, request, pharmacy_id):
+        pharmacy = get_object_or_404(Pharmacy, id=pharmacy_id)
+        pharmacy.is_active = not pharmacy.is_active
+        pharmacy.save(update_fields=["is_active"])
+
+        state = "activated" if pharmacy.is_active else "suspended"
+        messages.success(request, f"Pharmacy '{pharmacy.name}' {state}.")
+        return redirect("pharmacy_onboarding")
