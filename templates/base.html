@@ -1,5 +1,5 @@
+{% load static %}
 {% load django_bootstrap5 %}
-{% load bootstrap_icons %}
 <!doctype html>
 <html lang="en" data-bs-theme="light">
 <head>
@@ -14,6 +14,8 @@
     })();
   </script>
   {% bootstrap_css %}
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+
   <style>
     :root,
     [data-bs-theme="light"] {
@@ -94,7 +96,7 @@
   <nav class="navbar navbar-expand-lg navbar-dark rx-navbar shadow-sm mb-4 no-print">
     <div class="container">
       <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{% url 'home' %}">
-        {% bs_icon 'capsule-pill' size='1.25rem' %}
+        <i class="bi bi-heart-pulse" style="font-size: 1.25rem;" aria-hidden="true"></i>
         <span>PharmaStock</span>
       </a>
 
@@ -111,7 +113,7 @@
               </li>
             {% endif %}
 
-            {% if user.role in "OWNER" %}
+            {% if user.role == "OWNER" %}
               <li class="nav-item">
                 <a class="nav-link" href="{% url 'stock_movements' %}">Stock Ledger</a>
               </li>
@@ -122,12 +124,7 @@
                 <a href="{% url 'staff_list' %}" class="nav-link">Staff</a>
               </li>
               <li class="nav-item">
-                <a class="nav-link" href="{% url 'stock_list' %}">
-                  Stock
-                  {% if low_stock_count %}
-                    <span class="badge bg-warning text-dark ms-1">{{ low_stock_count }} Low</span>
-                  {% endif %}
-                </a>
+                <a class="nav-link" href="{% url 'stock_list' %}">Stock</a>
               </li>
               <li class="nav-item">
                 <a class="nav-link" href="{% url 'sale_list' %}">Sales</a>
@@ -142,12 +139,11 @@
             id="themeToggle"
             class="btn btn-outline-light btn-sm d-inline-flex align-items-center justify-content-center"
             aria-label="Switch to dark mode"
-            title="Switch to dark mode">
-
-            <span id="darkOption" class="d-inline-flex">{% bs_icon 'moon-stars' size='1rem' %}</span>
-            <span id="lightOption" class="d-inline-flex d-none">{% bs_icon 'sun' size='1rem' %}</span>
+            title="Switch to dark mode"
+          >
+            <span id="darkOption" class="d-inline-flex"><i class="bi bi-moon-stars" style="font-size: 1rem;" aria-hidden="true"></i></span>
+            <span id="lightOption" class="d-inline-flex d-none"><i class="bi bi-sun" style="font-size: 1rem;" aria-hidden="true"></i></span>
           </button>
-
 
           {% if user.is_authenticated %}
             <div class="dropdown">
@@ -159,7 +155,7 @@
                 aria-expanded="false"
                 aria-label="Account menu"
               >
-                {% bs_icon 'person-circle' size='1.1rem' %}
+                <i class="bi bi-person-circle" style="font-size: 1.1rem;" aria-hidden="true"></i>
                 <span class="d-none d-md-inline">{{ user.first_name|default:user.username }}</span>
               </button>
 
@@ -179,17 +175,17 @@
                   <li class="px-3 py-1 small text-body-secondary">
                     {% if user.pharmacy %}
                       <div class="text-truncate">
-                        {% bs_icon 'hospital' extra_classes='me-1' %}{{ user.pharmacy.name }}
+                        <i class="bi bi-hospital me-1" aria-hidden="true"></i>{{ user.pharmacy.name }}
                       </div>
                       {% if user.pharmacy.location %}
                         <div class="text-truncate">
-                          {% bs_icon 'geo-alt' extra_classes='me-1' %}{{ user.pharmacy.location }}
+                          <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>{{ user.pharmacy.location }}
                         </div>
                       {% endif %}
                     {% endif %}
                     {% if user.email %}
                       <div class="text-truncate">
-                        {% bs_icon 'envelope' extra_classes='me-1' %}{{ user.email }}
+                        <i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ user.email }}
                       </div>
                     {% endif %}
                   </li>
@@ -199,19 +195,19 @@
                   <li><hr class="dropdown-divider my-1"></li>
                   <li>
                     <a class="dropdown-item small" href="{% url 'staff_list' %}">
-                      {% bs_icon 'people' extra_classes='me-2' %}Manage Staff
+                      <i class="bi bi-people me-2" aria-hidden="true"></i>Manage Staff
                     </a>
                   </li>
                   <li>
                     <a class="dropdown-item small" href="{% url 'daily_summary' %}">
-                      {% bs_icon 'graph-up' extra_classes='me-2' %}Daily Summary
+                      <i class="bi bi-graph-up me-2" aria-hidden="true"></i>Daily Summary
                     </a>
                   </li>
                 {% elif user.role == "SUPER_ADMIN" %}
                   <li><hr class="dropdown-divider my-1"></li>
                   <li>
                     <a class="dropdown-item small" href="{% url 'pharmacy_onboarding' %}">
-                      {% bs_icon 'hospital' extra_classes='me-2' %}Pharmacies
+                      <i class="bi bi-hospital me-2" aria-hidden="true"></i>Pharmacies
                     </a>
                   </li>
                 {% endif %}
@@ -221,7 +217,7 @@
                   <form method="post" action="{% url 'logout' %}" class="m-0">
                     {% csrf_token %}
                     <button type="submit" class="dropdown-item small text-danger d-flex align-items-center">
-                      {% bs_icon 'box-arrow-right' extra_classes='me-2' %}Logout
+                      <i class="bi bi-door-open me-2" aria-hidden="true"></i>Logout
                     </button>
                   </form>
                 </li>
@@ -258,20 +254,7 @@
         {% endfor %}
       </div>
     {% endif %}
-
-    {% if user.is_authenticated and low_stock_count %}
-      <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 no-print" role="alert">
-        <div>
-          <strong>Restock needed:</strong>
-          {% for item in low_stock_medicines %}
-            {{ item.name }} ({{ item.stock_quantity }} left){% if not forloop.last %}, {% endif %}
-          {% endfor %}
-        </div>
-        <a href="{% url 'stock_list' %}?filter=low" class="btn btn-warning btn-sm">View Low Stock</a>
-      </div>
-    {% endif %}
-
-    {% block content %}{% endblock %}
+  {% block content %}{% endblock %}
   </main>
 
   {% bootstrap_javascript %}

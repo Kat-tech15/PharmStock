@@ -1,15 +1,14 @@
 {% extends "base.html" %}
-{% load bootstrap_icons %}
 {% block title %}New Sale | PharmaStock{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h4 mb-0 text-rx d-flex align-items-center gap-2">
-    {% bs_icon 'cart-plus' size='1.25rem' %}
+    <i class="bi bi-cart-plus" style="font-size: 1.25rem;" aria-hidden="true"></i>
     <span>Record Pharmacy Sale</span>
   </h1>
   <a href="{% url 'stock_list' %}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
-    {% bs_icon 'arrow-left' %}
+    <i class="bi bi-arrow-left" aria-hidden="true"></i>
     <span>Back to Stock</span>
   </a>
 </div>
@@ -43,7 +42,7 @@
             type="button"
             class="btn btn-outline-danger w-100 d-inline-flex align-items-center justify-content-center gap-1 remove-row"
           >
-            {% bs_icon 'trash' %}
+            <i class="bi bi-trash" aria-hidden="true"></i>
             <span>Remove</span>
           </button>
         </div>
@@ -56,7 +55,7 @@
         id="addRowBtn"
         class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
       >
-        {% bs_icon 'plus-lg' %}
+        <i class="bi bi-plus-lg" aria-hidden="true"></i>
         <span>Add Another Medicine</span>
       </button>
 
@@ -74,7 +73,7 @@
           <div class="h5 mb-0 text-rx">KES <span id="grandTotal">0.00</span></div>
         </div>
         <button type="submit" class="btn btn-rx d-inline-flex align-items-center gap-1">
-          {% bs_icon 'check2-circle' %}
+          <i class="bi bi-check2-circle" aria-hidden="true"></i>
           <span>Complete Sale &amp; Deduct Stock</span>
         </button>
       </div>

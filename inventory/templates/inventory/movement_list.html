@@ -7,7 +7,8 @@
     <h1 class="h4 mb-0 text-rx">Stock Movement Ledger</h1>
     <div class="small text-body-secondary">{{ request.user.pharmacy.name }}</div>
   </div>
-  <a href="{% url 'stock_list' %}" class="btn btn-outline-secondary btn-sm">Back to Stock</a>
+  <a href="{% url 'stock_list' %}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Stock</a>
 </div>
 
 <form method="get" class="row g-2 mb-3">
@@ -31,9 +32,13 @@
     </select>
   </div>
   <div class="col-md-2 d-flex gap-2">
-    <button type="submit" class="btn btn-rx btn-sm w-100">Filter</button>
+    <button type="submit" class="btn btn-rx btn-sm d-inline w-100 alig-items-center text-nowrap py-0">
+      <i class="bi bi-funnel-fill me-1" aria-hidden="true"></i>Filter
+    </button>
     {% if query or movement_type %}
-      <a href="{% url 'stock_movements' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+      <a href="{% url 'stock_movements' %}" class="btn btn-outline-secondary btn-sm d-inline alig-items-center text-nowrap py-0">
+        <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset
+      </a>
     {% endif %}
   </div>
 </form>

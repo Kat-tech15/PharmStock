@@ -4,12 +4,29 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3 no-print">
-  <a href="{% url 'sale_list' %}" class="btn btn-outline-secondary btn-sm">Back to Sales</a>
+  <a
+    href="{% url 'sale_list' %}"
+    class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center text-nowrap"
+  >
+    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Sales
+  </a>
   <div class="d-flex gap-2">
-    <button type="button" onclick="window.print()" class="btn btn-rx btn-sm">Print Receipt</button>
-    <a href="{% url 'record_sale' %}" class="btn btn-rx-emerald btn-sm">New Sale</a>
+    <button
+      type="button"
+      onclick="window.print()"
+      class="btn btn-rx btn-sm d-inline-flex align-items-center text-nowrap"
+    >
+      <i class="bi bi-printer me-1" aria-hidden="true"></i>Print Receipt
+    </button>
+    <a
+      href="{% url 'record_sale' %}"
+      class="btn btn-rx-emerald btn-sm d-inline-flex align-items-center text-nowrap"
+    >
+      <i class="bi bi-cart-plus me-1" aria-hidden="true"></i>New Sale
+    </a>
   </div>
 </div>
+
 
 <div class="card shadow-sm mx-auto" style="max-width: 640px;">
   <div class="card-body p-4">

@@ -13,6 +13,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from  django.views import View
 from django.core.paginator import Paginator
+from django.contrib.auth.mixins import LoginRequiredMixin
 from accounts.mixins import PharmacyRoleRequiredMixin
 from .models import Medicine, StockMovement
 from .services import get_low_stock_medicines, restock_medicine, get_expiring_soon_medicines
@@ -103,7 +104,7 @@ class StockListView(PharmacyRoleRequiredMixin, View):
                 user=request.user,
                 note="Opening stock",
             )
-        messages.success(request, f"Added {medicine.name} ({medicine.unit} to inventory.)")
+        messages.success(request, f"Added {medicine.name} ({medicine.unit}) to inventory.")
         return redirect('stock_list')
 
 
@@ -146,12 +147,12 @@ class StockMovementListView(PharmacyRoleRequiredMixin, View):
             pharmacy=request.user.pharmacy
         ).select_related('medicine', 'created_by')
 
-        movements_type = request.GET.get("type", "").strip()
+        movement_type = request.GET.get("type", "").strip()
         valid_types = {choice[0] for choice in StockMovement.MOVEMENT_CHOICES}
-        if movements_type in valid_types:
-            movements_qs = movements_qs.filter(movements_type=movements_type)
+        if movement_type in valid_types:
+            movements_qs = movements_qs.filter(movement_type=movement_type)
         else:
-            movements_type = ""
+            movement_type = ""
 
         query = request.GET.get("q", "").strip()
         if query:
@@ -168,7 +169,7 @@ class StockMovementListView(PharmacyRoleRequiredMixin, View):
             "movements": page_obj,
             "page_obj": page_obj,
             "query_string": query_string,
-            "movement_type": movements_type,
+            "movement_type": movement_type,
             "movement_choices": StockMovement.MOVEMENT_CHOICES,
             "query": query,
         })
@@ -251,6 +252,19 @@ def _stock_status_label(med, today):
         elif med.expiry_date <= today + timedelta(days=30):
             labels.append("Expiring Soon")
     return " / ".join(labels)
+
+class DeleteMedicineView(LoginRequiredMixin, View):
+    """Allows Owner to delete a medicine."""
+    allowed_roles = ['OWNER']
+
+    def post(self, request, medicine_id):
+        medicine = get_object_or_404(
+            Medicine, id=medicine_id, pharmacy=request.user.pharmacy, is_active=True
+        )
+        medicine.is_active = False
+        medicine.save(update_fields=['is_active', 'updated_at'])
+        messages.success(request, f"Removed {medicine.name} from active stock.")
+        return redirect('stock_list')
 
 class StockListCSVView(PharmacyRoleRequiredMixin, View):
     """Download the filtered medicine inventory as CSV."""

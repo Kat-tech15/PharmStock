@@ -7,7 +7,8 @@
     <h1 class="h4 mb-0 text-rx">Completed Sales</h1>
     <div class="small text-body-secondary">{{ request.user.pharmacy.name }}</div>
   </div>
-    <a href="{% url 'stock_list' %}" class="btn btn-outline-secondary btn-sm">Back to Stock</a>
+    <a href="{% url 'stock_list' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Back to Stock</a>
 </div>
 
 <form method="get" class="row g-2 mb-3">
@@ -30,12 +31,23 @@
       {% endfor %}
     </select>
   </div>
-  <div class="col-md-2 d-flex gap-2">
-    <button type="submit" class="btn btn-rx btn-sm w-100">Filter</button>
+  <div class="col-md-2 d-flex align-items-stretch gap-2">
+    <button
+      type="submit"
+      class="btn btn-rx btn-sm w-100 d-inline-flex align-items-center justify-content-center text-nowrap"
+    >
+      <i class="bi bi-funnel me-1" aria-hidden="true"></i>Filter
+    </button>
     {% if query or payment_method %}
-      <a href="{% url 'sale_list' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+      <a
+        href="{% url 'sale_list' %}"
+        class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center justify-content-center text-nowrap"
+      >
+        <i class="bi bi-clock-history me-1" aria-hidden="true"></i>Reset
+      </a>
     {% endif %}
   </div>
+
 </form>
 
 <div class="card shadow-sm">

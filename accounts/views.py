@@ -257,3 +257,18 @@ class TogglePharmacyStatusView(SuperAdminRequiredMixin, View):
         state = "activated" if pharmacy.is_active else "suspended"
         messages.success(request, f"Pharmacy '{pharmacy.name}' {state}.")
         return redirect("pharmacy_onboarding")
+
+class DeletePharmacistView(LoginRequiredMixin, View):
+    """Allows thr Owner to delete a user in thier premisis."""
+    allowed_roles = ['OWNER']
+
+    def post(self, request, user_id):
+        pharmacist = get_object_or_404(
+            User, id=user_id, pharmacy=request.user.pharmacy,
+            role='PHARMACIST',
+        )
+        pharmacist.is_active = False
+        pharmacist.pharmacy = None
+        pharmacist.save(update_fields=['is_active', 'pharmacy'])
+        messages.success(request, f"Removed {pharmacist.username} from your pharmacy staff.")
+        return redirect('staff_list')

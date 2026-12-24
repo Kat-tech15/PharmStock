@@ -1,16 +1,15 @@
 {% extends "base.html" %}
-{% load bootstrap_icons %}
 {% block title %}Stock | PharmaStock{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <div>
     <h1 class="h4 mb-0 text-rx d-flex align-items-center gap-2">
-      {% bs_icon 'capsule' size='1.25rem' %}
+      <i class="bi bi-capsule" style="font-size: 1.25rem;" aria-hidden="true"></i>
       <span>Medicine Inventory</span>
     </h1>
     <div class="small text-body-secondary">
-      {% bs_icon 'hospital' extra_classes='me-1' %}{{ request.user.pharmacy.name }}
+      <i class="bi bi-hospital me-1" aria-hidden="true"></i>{{ request.user.pharmacy.name }}
     </div>
   </div>
   <div class="d-flex flex-wrap gap-2">
@@ -18,39 +17,39 @@
       href="{% url 'stock_list' %}?filter=low"
       class="btn btn-sm d-inline-flex align-items-center gap-1 {% if active_filter == 'low' %}btn-warning{% else %}btn-outline-warning{% endif %}"
     >
-      {% bs_icon 'exclamation-triangle' %}
+      <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
       <span>Low Stock ({{ low_stock_items|length }})</span>
     </a>
     <a
       href="{% url 'stock_list' %}?filter=expiring"
       class="btn btn-sm d-inline-flex align-items-center gap-1 {% if active_filter == 'expiring' %}btn-danger{% else %}btn-outline-danger{% endif %}"
     >
-      {% bs_icon 'calendar-x' %}
+      <i class="bi bi-calendar-x" aria-hidden="true"></i>
       <span>Expiring 30d ({{ expiring_soon_items|length }})</span>
     </a>
     <a
       href="{% url 'stock_list' %}"
       class="btn btn-sm d-inline-flex align-items-center gap-1 {% if not active_filter %}btn-secondary{% else %}btn-outline-secondary{% endif %}"
     >
-      {% bs_icon 'grid' %}
+      <i class="bi bi-grid" aria-hidden="true"></i>
       <span>All</span>
     </a>
     <a href="{% url 'record_sale' %}" class="btn btn-rx-emerald btn-sm d-inline-flex align-items-center gap-1">
-      {% bs_icon 'cart-plus' %}
+      <i class="bi bi-cart-plus" aria-hidden="true"></i>
       <span>New Sale</span>
     </a>
     <a
       href="{% url 'stock_list_csv' %}{% if query_string %}?{{ query_string }}{% endif %}"
       class="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-1"
     >
-      {% bs_icon 'filetype-csv' %}
+      <i class="bi bi-filetype-csv" aria-hidden="true"></i>
       <span>CSV</span>
     </a>
     <a
       href="{% url 'stock_list_pdf' %}{% if query_string %}?{{ query_string }}{% endif %}"
       class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1"
     >
-      {% bs_icon 'filetype-pdf' %}
+      <i class="bi bi-filetype-pdf" aria-hidden="true"></i>
       <span>PDF</span>
     </a>
 
@@ -61,7 +60,7 @@
         data-bs-toggle="collapse"
         data-bs-target="#addMedicineCard"
       >
-        {% bs_icon 'plus-lg' %}
+        <i class="bi bi-plus-lg" aria-hidden="true"></i>
         <span>Add Medicine</span>
       </button>
     {% endif %}
@@ -94,7 +93,7 @@
           </div>
           <div class="col-md-2">
             <label class="form-label small">Opening Stock</label>
-            <input type="number" name="stock_quantity" min="0" value="0" class="form-control">
+            <input type="number" name="opening_stock" min="0" value="0" class="form-control">
           </div>
           <div class="col-md-2">
             <label class="form-label small">Reorder Level</label>
@@ -106,7 +105,7 @@
           </div>
           <div class="col-md-7 d-flex align-items-end justify-content-end">
             <button type="submit" class="btn btn-rx d-inline-flex align-items-center gap-1">
-              {% bs_icon 'check2-circle' %}
+              <i class="bi bi-check2-circle" aria-hidden="true"></i>
               <span>Save Medicine</span>
             </button>
           </div>
@@ -115,27 +114,29 @@
     </div>
   </div>
 {% endif %}
-
-{% if expiring_soon_items %}
-  <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
-    <div>
-      <strong>Expiring within 30 days:</strong>
-      {% for item in expiring_soon_items %}
-        {{ item.name }} ({{ item.expiry_date|date:"Y-m-d" }}){% if not forloop.last %}, {% endif %}
-      {% endfor %}
-    </div>
-    <a href="{% url 'stock_list' %}?filter=expiring" class="btn btn-danger btn-sm">View Expiring</a>
-  </div>
-{% endif %}
-
 <form method="get" class="mb-3">
   {% if active_filter %}
     <input type="hidden" name="filter" value="{{ active_filter }}">
   {% endif %}
-  <div class="input-group">
-    <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search medicine by name...">
-    <button class="btn btn-outline-secondary" type="submit">Search</button>
+   <div class="input-group">
+    <input
+      type="text"
+      name="q"
+      value="{{ query }}"
+      class="form-control"
+      placeholder="Search medicine by name..."
+      aria-label="Search medicine by name"
+    >
+    {% if query %}
+      <a href="{% url 'stock_list' %}" class="btn btn-outline-secondary" title="Clear search" aria-label="Clear search">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </a>
+    {% endif %}
+    <button class="btn btn-outline-secondary" type="submit">
+      <i class="bi bi-search me-1" aria-hidden="true"></i>
+    </button>
   </div>
+
 </form>
 
 <div class="card shadow-sm">
@@ -186,7 +187,7 @@
                 data-bs-toggle="modal"
                 data-bs-target="#edit-modal-{{ med.id }}"
               >
-                {% bs_icon 'pencil-square' %}
+                <i class="bi bi-pencil-square" aria-hidden="true"></i>
                 <span>Edit</span>
               </button>
               <button
@@ -195,9 +196,26 @@
                 data-bs-toggle="modal"
                 data-bs-target="#restock-modal-{{ med.id }}"
               >
-                {% bs_icon 'box-arrow-in-down' %}
+                <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>
                 <span>Restock</span>
               </button>
+              {% if request.user.role == "OWNER" %}
+                <form
+                  method="post"
+                  action="{% url 'delete_medicine' med.id %}"
+                  class="d-inline"
+                  onsubmit="return confirm('Remove {{ med.name|escapejs }} from active stock?');"
+                >
+                  {% csrf_token %}
+                  <button
+                    type="submit"
+                    class="btn btn-outline-danger btn-sm d-inline-flex align-items-center text-nowrap"
+                    title="Delete medicine"
+                  >
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                  </button>
+                </form>
+              {% endif %}
             </td>
             {% endif %}
           </tr>
@@ -321,17 +339,17 @@
               <div class="d-flex justify-content-end gap-2">
                 <button
                   type="button"
-                  class="btn btn-outline-secondary d-inline-flex align-items-center gap-1"
+                  class="btn btn-outline-secondary d-inline-flex align-items-center gap-1 me-auto"
                   data-bs-dismiss="modal"
                 >
-                  {% bs_icon 'x-lg' %}
+                  <i class="bi bi-x-circle" aria-hidden="true"></i>
                   <span>Cancel</span>
                 </button>
                 <button
                   type="submit"
                   class="btn btn-rx d-inline-flex align-items-center gap-1"
                 >
-                  {% bs_icon 'check2-circle' %}
+                  <i class="bi bi-check2-circle" aria-hidden="true"></i>
                   <span>Save Changes</span>
                 </button>
               </div>
@@ -383,17 +401,17 @@
               <div class="d-flex justify-content-end gap-2">
                 <button
                   type="button"
-                  class="btn btn-outline-secondary d-inline-flex align-items-center gap-1"
+                  class="btn btn-outline-secondary d-inline-flex align-items-center gap-1 me-auto"
                   data-bs-dismiss="modal"
                 >
-                  {% bs_icon 'x-lg' %}
+                  <i class="bi bi-x-circle" aria-hidden="true"></i>
                   <span>Cancel</span>
                 </button>
                 <button
                   type="submit"
                   class="btn btn-rx-emerald d-inline-flex align-items-center gap-1"
                 >
-                  {% bs_icon 'box-arrow-in-down' %}
+                  <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>
                   <span>Add Stock</span>
                 </button>
               </div>

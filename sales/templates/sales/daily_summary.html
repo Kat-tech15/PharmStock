@@ -10,29 +10,44 @@
     </div>
   </div>
 
-    <form method="get" action="{% url 'daily_summary' %}" class="d-flex flex-wrap gap-2 align-items-center no-print">
+  <form method="get" action="{% url 'daily_summary' %}" class="d-flex flex-wrap gap-2 align-items-stretch no-print">
+    <div class="input-group input-group-sm" style="width: auto;">
+      <span class="input-group-text">
+        <i class="bi bi-calendar3" aria-hidden="true"></i>
+      </span>
       <input
         type="date"
         name="date"
         value="{{ selected_date|date:'Y-m-d' }}"
         class="form-control form-control-sm"
         style="width: auto;"
+        aria-label="Select date"
       >
-      <button type="submit" class="btn btn-rx btn-sm">Load Date</button>
-      <a
-        href="{% url 'daily_summary_csv' %}?date={{ selected_date|date:'Y-m-d' }}"
-        class="btn btn-outline-success btn-sm"
-      >
-        CSV
-      </a>
-      <a
-        href="{% url 'daily_summary_pdf' %}?date={{ selected_date|date:'Y-m-d' }}"
-        class="btn btn-outline-danger btn-sm"
-      >
-        PDF
-      </a>
-      <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm">Print</button>
-    </form>
+    </div>
+    <button type="submit" class="btn btn-rx btn-sm d-inline-flex align-items-center text-nowrap">
+      <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Load Date
+    </button>
+    <a
+      href="{% url 'daily_summary_csv' %}?date={{ selected_date|date:'Y-m-d' }}"
+      class="btn btn-outline-success btn-sm d-inline-flex align-items-center text-nowrap"
+    >
+      <i class="bi bi-filetype-csv me-1" aria-hidden="true"></i>CSV
+    </a>
+    <a
+      href="{% url 'daily_summary_pdf' %}?date={{ selected_date|date:'Y-m-d' }}"
+      class="btn btn-outline-danger btn-sm d-inline-flex align-items-center text-nowrap"
+    >
+      <i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>PDF
+    </a>
+    <button
+      type="button"
+      onclick="window.print()"
+      class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center text-nowrap"
+    >
+      <i class="bi bi-printer me-1" aria-hidden="true"></i>Print
+    </button>
+  </form>
+
 
 </div>
 
@@ -114,7 +129,12 @@
     <div class="card shadow-sm h-100">
       <div class="card-header d-flex justify-content-between align-items-center">
         <span class="fw-semibold">Low-Stock Medicines ({{ low_stock_items|length }})</span>
-        <a href="{% url 'stock_list' %}?filter=low" class="btn btn-outline-warning btn-sm no-print">Restock</a>
+        <a
+          href="{% url 'stock_list' %}?filter=low"
+          class="btn btn-outline-warning btn-sm d-inline-flex align-items-center text-nowrap no-print"
+        >
+          <i class="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>Restock
+        </a>
       </div>
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
