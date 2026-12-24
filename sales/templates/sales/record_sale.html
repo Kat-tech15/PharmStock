@@ -1,11 +1,17 @@
 {% extends "base.html" %}
+{% load bootstrap_icons %}
 {% block title %}New Sale | PharmaStock{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h4 mb-0 text-rx">Record Pharmacy Sale</h1>
-  <a href="{% url 'stock_list' %}" class="btn btn-outline-secondary btn-sm">Back to Stock</a>
-
+  <h1 class="h4 mb-0 text-rx d-flex align-items-center gap-2">
+    {% bs_icon 'cart-plus' size='1.25rem' %}
+    <span>Record Pharmacy Sale</span>
+  </h1>
+  <a href="{% url 'stock_list' %}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+    {% bs_icon 'arrow-left' %}
+    <span>Back to Stock</span>
+  </a>
 </div>
 
 <form method="post" action="{% url 'record_sale' %}" class="card shadow-sm">
@@ -33,13 +39,26 @@
           <input type="text" class="form-control line-total" value="0.00" readonly>
         </div>
         <div class="col-md-2">
-          <button type="button" class="btn btn-outline-danger w-100 remove-row">Remove</button>
+          <button
+            type="button"
+            class="btn btn-outline-danger w-100 d-inline-flex align-items-center justify-content-center gap-1 remove-row"
+          >
+            {% bs_icon 'trash' %}
+            <span>Remove</span>
+          </button>
         </div>
       </div>
     </div>
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 border-top pt-3">
-      <button type="button" id="addRowBtn" class="btn btn-outline-secondary btn-sm">+ Add Another Medicine</button>
+      <button
+        type="button"
+        id="addRowBtn"
+        class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
+      >
+        {% bs_icon 'plus-lg' %}
+        <span>Add Another Medicine</span>
+      </button>
 
       <div class="d-flex flex-wrap align-items-center gap-3">
         <div>
@@ -54,7 +73,10 @@
           <div class="small text-body-secondary">Estimated Total</div>
           <div class="h5 mb-0 text-rx">KES <span id="grandTotal">0.00</span></div>
         </div>
-        <button type="submit" class="btn btn-rx">Complete Sale &amp; Deduct Stock</button>
+        <button type="submit" class="btn btn-rx d-inline-flex align-items-center gap-1">
+          {% bs_icon 'check2-circle' %}
+          <span>Complete Sale &amp; Deduct Stock</span>
+        </button>
       </div>
     </div>
   </div>
@@ -102,8 +124,9 @@
     container.addEventListener("input", recalc);
     container.addEventListener("change", recalc);
     container.addEventListener("click", function (event) {
-      if (event.target.classList.contains("remove-row") && container.querySelectorAll(".sale-row").length > 1) {
-        event.target.closest(".sale-row").remove();
+      const removeBtn = event.target.closest(".remove-row");
+      if (removeBtn && container.querySelectorAll(".sale-row").length > 1) {
+        removeBtn.closest(".sale-row").remove();
         recalc();
       }
     });

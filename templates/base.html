@@ -13,7 +13,7 @@
       document.documentElement.setAttribute("data-bs-theme", saved || preferred);
     })();
   </script>
- {% bootstrap_css %}
+  {% bootstrap_css %}
   <style>
     :root,
     [data-bs-theme="light"] {
@@ -63,7 +63,8 @@
     .text-rx {
       color: var(--rx-primary);
     }
-        .pagination .page-link {
+
+    .pagination .page-link {
       color: var(--rx-primary);
     }
 
@@ -92,9 +93,11 @@
 <body>
   <nav class="navbar navbar-expand-lg navbar-dark rx-navbar shadow-sm mb-4 no-print">
     <div class="container">
-      <a class="navbar-brand fw-semibold" href="{% url 'home' %}">
-        + PharmaStock
+      <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{% url 'home' %}">
+        {% bs_icon 'capsule-pill' size='1.25rem' %}
+        <span>PharmaStock</span>
       </a>
+
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
         <span class="navbar-toggler-icon"></span>
       </button>
@@ -103,11 +106,11 @@
         {% if user.is_authenticated %}
           <ul class="navbar-nav me-auto">
             {% if user.role == 'SUPER_ADMIN' %}
-                <li class="nav-item">
-                    <a href="{% url 'pharmacy_onboarding' %}" class="nav-link">Pharmacies</a>
-                </li>
+              <li class="nav-item">
+                <a href="{% url 'pharmacy_onboarding' %}" class="nav-link">Pharmacies</a>
+              </li>
             {% endif %}
-            
+
             {% if user.role in "OWNER" %}
               <li class="nav-item">
                 <a class="nav-link" href="{% url 'stock_movements' %}">Stock Ledger</a>
@@ -129,22 +132,101 @@
               <li class="nav-item">
                 <a class="nav-link" href="{% url 'sale_list' %}">Sales</a>
               </li>
-              {% endif %}
+            {% endif %}
           </ul>
         {% endif %}
 
         <div class="d-flex align-items-center gap-2 ms-auto">
-          <button type="button" id="themeToggle" class="btn btn-outline-light btn-sm" aria-label="Toggle color theme">
-            <i class="bi bi-moov-stars me-1"></i>Dark Mode
+          <button
+            type="button"
+            id="themeToggle"
+            class="btn btn-outline-light btn-sm d-inline-flex align-items-center justify-content-center"
+            aria-label="Switch to dark mode"
+            title="Switch to dark mode">
+
+            <span id="darkOption" class="d-inline-flex">{% bs_icon 'moon-stars' size='1rem' %}</span>
+            <span id="lightOption" class="d-inline-flex d-none">{% bs_icon 'sun' size='1rem' %}</span>
           </button>
+
+
           {% if user.is_authenticated %}
-            <span class="navbar-text small text-light opacity-75 d-none d-md-inline">
-              {{ user.pharmacy.name|default:user.username }} ({{ user.get_role_display }})
-            </span>
-            <form method="post" action="{% url 'logout' %}" class="m-0">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-light btn-sm">Logout</button>
-            </form>
+            <div class="dropdown">
+              <button
+                type="button"
+                id="userProfileDropdown"
+                class="btn btn-outline-light btn-sm dropdown-toggle d-flex align-items-center gap-1"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+                aria-label="Account menu"
+              >
+                {% bs_icon 'person-circle' size='1.1rem' %}
+                <span class="d-none d-md-inline">{{ user.first_name|default:user.username }}</span>
+              </button>
+
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm mt-2" aria-labelledby="userProfileDropdown" style="min-width: 240px;">
+                <li class="px-3 py-2">
+                  <div class="fw-semibold text-truncate">
+                    {{ user.get_full_name|default:user.username }}
+                  </div>
+                  <div class="small text-body-secondary text-truncate">@{{ user.username }}</div>
+                  <div class="mt-2">
+                    <span class="badge text-bg-secondary">{{ user.get_role_display }}</span>
+                  </div>
+                </li>
+
+                {% if user.pharmacy or user.email %}
+                  <li><hr class="dropdown-divider my-1"></li>
+                  <li class="px-3 py-1 small text-body-secondary">
+                    {% if user.pharmacy %}
+                      <div class="text-truncate">
+                        {% bs_icon 'hospital' extra_classes='me-1' %}{{ user.pharmacy.name }}
+                      </div>
+                      {% if user.pharmacy.location %}
+                        <div class="text-truncate">
+                          {% bs_icon 'geo-alt' extra_classes='me-1' %}{{ user.pharmacy.location }}
+                        </div>
+                      {% endif %}
+                    {% endif %}
+                    {% if user.email %}
+                      <div class="text-truncate">
+                        {% bs_icon 'envelope' extra_classes='me-1' %}{{ user.email }}
+                      </div>
+                    {% endif %}
+                  </li>
+                {% endif %}
+
+                {% if user.role == "OWNER" %}
+                  <li><hr class="dropdown-divider my-1"></li>
+                  <li>
+                    <a class="dropdown-item small" href="{% url 'staff_list' %}">
+                      {% bs_icon 'people' extra_classes='me-2' %}Manage Staff
+                    </a>
+                  </li>
+                  <li>
+                    <a class="dropdown-item small" href="{% url 'daily_summary' %}">
+                      {% bs_icon 'graph-up' extra_classes='me-2' %}Daily Summary
+                    </a>
+                  </li>
+                {% elif user.role == "SUPER_ADMIN" %}
+                  <li><hr class="dropdown-divider my-1"></li>
+                  <li>
+                    <a class="dropdown-item small" href="{% url 'pharmacy_onboarding' %}">
+                      {% bs_icon 'hospital' extra_classes='me-2' %}Pharmacies
+                    </a>
+                  </li>
+                {% endif %}
+
+                <li><hr class="dropdown-divider my-1"></li>
+                <li>
+                  <form method="post" action="{% url 'logout' %}" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="dropdown-item small text-danger d-flex align-items-center">
+                      {% bs_icon 'box-arrow-right' extra_classes='me-2' %}Logout
+                    </button>
+                  </form>
+                </li>
+              </ul>
+            </div>
           {% endif %}
         </div>
       </div>
@@ -177,8 +259,6 @@
       </div>
     {% endif %}
 
-
-
     {% if user.is_authenticated and low_stock_count %}
       <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 no-print" role="alert">
         <div>
@@ -195,15 +275,21 @@
   </main>
 
   {% bootstrap_javascript %}
-    <script>
+  <script>
     (function () {
       const btn = document.getElementById("themeToggle");
+      const darkOption = document.getElementById("darkOption");
+      const lightOption = document.getElementById("lightOption");
+
       function syncLabel() {
-        const current = document.documentElement.getAttribute("data-bs-theme") || "light";
-        btn.innerHTML = current === "dark"
-          ? '<i class="bi bi-sun me-1"></i>Light Mode'
-          : '<i class="bi bi-moon-stars me-1"></i>Dark Mode';
+        const isDark = (document.documentElement.getAttribute("data-bs-theme") || "light") === "dark";
+        const label = isDark ? "Switch to light mode" : "Switch to dark mode";
+        darkOption.classList.toggle("d-none", isDark);
+        lightOption.classList.toggle("d-none", !isDark);
+        btn.setAttribute("aria-label", label);
+        btn.setAttribute("title", label);
       }
+
       syncLabel();
       btn.addEventListener("click", function () {
         const current = document.documentElement.getAttribute("data-bs-theme") || "light";
