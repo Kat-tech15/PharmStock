@@ -23,6 +23,13 @@ class HomeRedirectView(LoginRequiredMixin, View):
             return redirect('stock_list')
 
         raise PermissionDenied("Your account is not assigned to an active pharmacy.")
+from django.contrib import messages
+from django.contrib.auth import login
+from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views import View
+from .models import User
+
 
 class PharmacyLoginView(View):
     """Sign in active users"""
@@ -30,27 +37,34 @@ class PharmacyLoginView(View):
     def get(self, request):
         if request.user.is_authenticated:
             return redirect("home")
-        return render(request, 'accounts/login.html')
+        return render(request, "accounts/login.html")
 
     def post(self, request):
         username = request.POST.get("username", "").strip()
         password = request.POST.get("password", "")
 
-        user = User.objects.filter(username=username).first()
+        user = User.objects.filter(username__iexact=username).first()
         if user is None or not user.check_password(password):
             messages.error(request, "Invalid username or password. Please try again.")
-            return render(request, 'accounts/login.html', {"username": username})
+            return render(request, "accounts/login.html", {"username": username})
 
         if not user.is_active:
             messages.warning(
                 request,
-                "Your account has been deactivated. Please contact the pharmacy owner to have it acticated.",
+                "Your account has been deactivated. Please contact the pharmacy owner to have it activated.",
             )
-            return render(request, 'accounts/login.html', {'username': username})
+            return render(request, "accounts/login.html", {"username": username})
 
         login(request, user)
-        next_url = request.POST.get('next') or request.POST.get("next")
-        return redirect(next_url or 'home')
+        next_url = request.POST.get("next") or request.GET.get("next")
+        if next_url and url_has_allowed_host_and_scheme(
+            url=next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            return redirect(next_url)
+        return redirect("home")
+
 
 class StaffListView(PharmacyRoleRequiredMixin, View):
     """List staff in owner's pharmacy and create new Pharmacist accounts."""
