@@ -8,8 +8,10 @@ django-bootstrap-icons==0.9.0
 django-bootstrap5==26.4
 gunicorn==27.0.1
 idna==3.22
+pillow==13.0.0
 psycopg2-binary==2.9.13
 python-dotenv==1.2.4
+reportlab==5.2.0
 requests==2.34.2
 sqlparse==0.6.1
 tzdata==2026.6

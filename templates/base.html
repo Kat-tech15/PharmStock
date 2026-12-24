@@ -63,6 +63,20 @@
     .text-rx {
       color: var(--rx-primary);
     }
+        .pagination .page-link {
+      color: var(--rx-primary);
+    }
+
+    .pagination .page-link:hover,
+    .pagination .page-link:focus {
+      color: var(--rx-primary-hover);
+    }
+
+    .pagination .page-item.active .page-link {
+      background-color: var(--rx-primary);
+      border-color: var(--rx-primary);
+      color: #ffffff;
+    }
 
     @media print {
       .no-print {
@@ -93,31 +107,29 @@
                     <a href="{% url 'pharmacy_onboarding' %}" class="nav-link">Pharmacies</a>
                 </li>
             {% endif %}
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'stock_list' %}">
-                Stock
-                {% if low_stock_count %}
-                  <span class="badge bg-warning text-dark ms-1">{{ low_stock_count }} Low</span>
-                {% endif %}
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'record_sale' %}">New Sale</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'sale_list' %}">Sales</a>
-            </li>
+            
             {% if user.role in "OWNER" %}
               <li class="nav-item">
                 <a class="nav-link" href="{% url 'stock_movements' %}">Stock Ledger</a>
               </li>
               <li class="nav-item">
-                <a href="{% url 'daily_summary' %}" class="nv-link">Daily Summary</a>
+                <a href="{% url 'daily_summary' %}" class="nav-link">Daily Summary</a>
               </li>
               <li class="nav-item">
                 <a href="{% url 'staff_list' %}" class="nav-link">Staff</a>
               </li>
-            {% endif %}
+              <li class="nav-item">
+                <a class="nav-link" href="{% url 'stock_list' %}">
+                  Stock
+                  {% if low_stock_count %}
+                    <span class="badge bg-warning text-dark ms-1">{{ low_stock_count }} Low</span>
+                  {% endif %}
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="{% url 'sale_list' %}">Sales</a>
+              </li>
+              {% endif %}
           </ul>
         {% endif %}
 

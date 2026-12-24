@@ -4,6 +4,13 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import F
+import csv
+from io import BytesIO
+from django.http import HttpResponse
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from  django.views import View
 from django.core.paginator import Paginator
 from accounts.mixins import PharmacyRoleRequiredMixin
@@ -18,35 +25,33 @@ class StockListView(PharmacyRoleRequiredMixin, View):
 
     def get(self, request):
         pharmacy = request.user.pharmacy
-        today = timezone.localdate()
-        active_filter =request.GET.get('filter', '').strip()
-        medicines = Medicine.objects.filter(pharmacy=pharmacy, is_active=True)
-
         query = request.GET.get('q', '').strip()
-        if query:
-            medicines = medicines.filter(name__icontains=query)
+        raw_filter = request.GET.get('filter', '').strip()
+        medicines_qs, active_filter, today = _get_filtered_medicines(
+            pharmacy, query, raw_filter
+        )
 
-        if active_filter == 'low':
-            medicines = medicines.filter(stock_quantity__lte=F('reorder_level'))
+        paginator = Paginator(medicines_qs, 15)
+        page_obj = paginator.get_page(request.GET.get("page"))
 
-        elif active_filter == 'expiring':
-            medicines = medicines.filter(
-                stock_quantity__gt=0,
-                expiry_date__isnull=False,
-                expiry_date__lte=today + timedelta(days=30),
-            ).order_by('expiry_date', 'name')
+        extra_params = request.GET.copy()
+        extra_params.pop("page", None)
+        query_string = extra_params.urlencode()
 
         low_stock_items = get_low_stock_medicines(pharmacy)
         expiring_soon_items = get_expiring_soon_medicines(pharmacy, days=30)
 
         return render(request, "inventory/stock_list.html", {
-            "medicines": medicines,
+            "medicines": page_obj,
+            "page_obj": page_obj,
+            "query_string": query_string,
             "low_stock_items": low_stock_items,
             "expiring_soon_items": expiring_soon_items,
             "active_filter": active_filter,
             "today": today,
             "query": query,
         })
+
 
     @transaction.atomic
     def post(self, request):
@@ -137,12 +142,35 @@ class StockMovementListView(PharmacyRoleRequiredMixin, View):
     allowed_roles = ['OWNER', 'PHARMACIST']
 
     def get(self, request):
-        movements = StockMovement.objects.filter(
+        movements_qs = StockMovement.objects.filter(
             pharmacy=request.user.pharmacy
-        ).select_related('medicine', 'created_by')[:150]
+        ).select_related('medicine', 'created_by')
+
+        movements_type = request.GET.get("type", "").strip()
+        valid_types = {choice[0] for choice in StockMovement.MOVEMENT_CHOICES}
+        if movements_type in valid_types:
+            movements_qs = movements_qs.filter(movements_type=movements_type)
+        else:
+            movements_type = ""
+
+        query = request.GET.get("q", "").strip()
+        if query:
+            movements_qs = movements_qs.filter(medicine__name__icontains=query)
+
+        paginator = Paginator(movements_qs, 25)
+        page_obj = paginator.get_page(request.GET.get("page"))
+
+        extra_params = request.GET.copy()
+        extra_params.pop("page", None)
+        query_string = extra_params.urlencode()
 
         return render(request, "inventory/movement_list.html", {
-            "movements": movements,
+            "movements": page_obj,
+            "page_obj": page_obj,
+            "query_string": query_string,
+            "movement_type": movements_type,
+            "movement_choices": StockMovement.MOVEMENT_CHOICES,
+            "query": query,
         })
 
 class EditMedicineView(PharmacyRoleRequiredMixin, View):
@@ -193,3 +221,172 @@ class EditMedicineView(PharmacyRoleRequiredMixin, View):
                 f"Restock needed: {medicine.name} ({medicine.stock_quantity} left, reorder at {medicine.reorder_level})."
             )
         return redirect('stock_list')
+
+
+def _get_filtered_medicines(pharmacy, query="", active_filter=""):
+    today = timezone.localdate()
+    qs = Medicine.objects.filter(pharmacy=pharmacy, is_active=True)
+
+    if query:
+        qs = qs.filter(name__icontains=query)
+
+    if active_filter == "low":
+        qs = qs.filter(stock_quantity__lte=F("reorder_level"))
+    elif active_filter == "expiring":
+        qs = qs.filter(
+            stock_quantity__gt=0,
+            expiry_date__isnull=False,
+            expiry_date__lte=today + timedelta(days=30),
+        ).order_by("expiry_date", "name")
+    else:
+        active_filter = ""
+
+    return qs, active_filter, today
+
+def _stock_status_label(med, today):
+    labels = ["Restock Needed" if med.is_low_stock else "In Stock"]
+    if med.stock_quantity > 0 and med.expiry_date:
+        if med.expiry_date < today:
+            labels.append("Expired")
+        elif med.expiry_date <= today + timedelta(days=30):
+            labels.append("Expiring Soon")
+    return " / ".join(labels)
+
+class StockListCSVView(PharmacyRoleRequiredMixin, View):
+    """Download the filtered medicine inventory as CSV."""
+    allowed_roles = ["OWNER", "PHARMACIST"]
+
+    def get(self, request):
+        pharmacy = request.user.pharmacy
+        query = request.GET.get("q", "").strip()
+        raw_filter = request.GET.get("filter", "").strip()
+        medicines, active_filter, today = _get_filtered_medicines(pharmacy, query, raw_filter)
+
+        suffix = f"-{active_filter}" if active_filter else ""
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = (
+            f'attachment; filename="stock{suffix}-{today.isoformat()}.csv"'
+        )
+
+        writer = csv.writer(response)
+        writer.writerow(["Pharmacy", pharmacy.name])
+        writer.writerow(["Export Date", today.isoformat()])
+        if active_filter:
+            writer.writerow(["Filter", active_filter])
+        if query:
+            writer.writerow(["Search", query])
+        writer.writerow([])
+
+        writer.writerow([
+            "Medicine",
+            "SKU",
+            "Unit",
+            "Price (KES)",
+            "In Stock",
+            "Reorder Level",
+            "Expiry Date",
+            "Status",
+        ])
+        for med in medicines:
+            writer.writerow([
+                med.name,
+                med.sku or "",
+                med.unit,
+                f"{med.unit_price:.2f}",
+                med.stock_quantity,
+                med.reorder_level,
+                med.expiry_date.isoformat() if med.expiry_date else "",
+                _stock_status_label(med, today),
+            ])
+
+        return response
+
+class StockListPDFView(PharmacyRoleRequiredMixin, View):
+    """Download the filtered medicine inventory as a clinical-teal landscape PDF."""
+    allowed_roles = ["OWNER", "PHARMACIST"]
+
+    def get(self, request):
+        pharmacy = request.user.pharmacy
+        query = request.GET.get("q", "").strip()
+        raw_filter = request.GET.get("filter", "").strip()
+        medicines, active_filter, today = _get_filtered_medicines(pharmacy, query, raw_filter)
+
+        buffer = BytesIO()
+        doc = SimpleDocTemplate(
+            buffer,
+            pagesize=landscape(A4),
+            leftMargin=32,
+            rightMargin=32,
+            topMargin=32,
+            bottomMargin=32,
+        )
+        styles = getSampleStyleSheet()
+        teal = colors.HexColor("#0d9488")
+        warn_tint = colors.HexColor("#fef3c7")
+
+        subtitle_parts = [f"Export Date: {today.isoformat()}"]
+        if active_filter:
+            subtitle_parts.append(f"Filter: {active_filter}")
+        if query:
+            subtitle_parts.append(f"Search: {query}")
+
+        elements = [
+            Paragraph(f"{pharmacy.name} — Medicine Inventory", styles["Title"]),
+            Paragraph(" | ".join(subtitle_parts), styles["Normal"]),
+            Spacer(1, 12),
+        ]
+
+        rows = [[
+            "Medicine",
+            "Unit",
+            "Price (KES)",
+            "In Stock",
+            "Reorder At",
+            "Expiry",
+            "Status",
+        ]]
+        low_row_indices = []
+        for idx, med in enumerate(medicines, start=1):
+            rows.append([
+                med.name,
+                med.unit,
+                f"{med.unit_price:.2f}",
+                str(med.stock_quantity),
+                str(med.reorder_level),
+                med.expiry_date.isoformat() if med.expiry_date else "-",
+                _stock_status_label(med, today),
+            ])
+            if med.is_low_stock:
+                low_row_indices.append(idx)
+
+        if len(rows) == 1:
+            rows.append(["No medicines matched the current filter.", "-", "-", "-", "-", "-", "-"])
+
+        table = Table(
+            rows,
+            colWidths=[230, 95, 85, 65, 70, 85, 145],
+            repeatRows=1,
+        )
+        table_style = [
+            ("BACKGROUND", (0, 0), (-1, 0), teal),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+            ("ALIGN", (2, 0), (4, -1), "RIGHT"),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+            ("PADDING", (0, 0), (-1, -1), 5),
+        ]
+        for row_idx in low_row_indices:
+            table_style.append(("BACKGROUND", (0, row_idx), (-1, row_idx), warn_tint))
+        table.setStyle(TableStyle(table_style))
+        elements.append(table)
+
+        doc.build(elements)
+        buffer.seek(0)
+
+        suffix = f"-{active_filter}" if active_filter else ""
+        response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
+        response["Content-Disposition"] = (
+            f'attachment; filename="stock{suffix}-{today.isoformat()}.pdf"'
+        )
+        return response

@@ -1,13 +1,42 @@
-<!-- templates/sales/sale_list.html -->
 {% extends "base.html" %}
 {% block title %}Sales | PharmaStock{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h4 mb-0 text-rx">Completed Sales</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0 text-rx">Completed Sales</h1>
+    <div class="small text-body-secondary">{{ request.user.pharmacy.name }}</div>
+  </div>
     <a href="{% url 'stock_list' %}" class="btn btn-outline-secondary btn-sm">Back to Stock</a>
-  <a href="{% url 'record_sale' %}" class="btn btn-rx btn-sm">+ New Sale</a>
 </div>
+
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-6">
+    <input
+      type="text"
+      name="q"
+      value="{{ query }}"
+      class="form-control form-control-sm"
+      placeholder="Search by receipt number (e.g. RCP-...)"
+    >
+  </div>
+  <div class="col-md-4">
+    <select name="payment" class="form-select form-select-sm">
+      <option value="">All Payment Methods</option>
+      {% for value, label in payment_choices %}
+        <option value="{{ value }}" {% if payment_method == value %}selected{% endif %}>
+          {{ label }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2 d-flex gap-2">
+    <button type="submit" class="btn btn-rx btn-sm w-100">Filter</button>
+    {% if query or payment_method %}
+      <a href="{% url 'sale_list' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+    {% endif %}
+  </div>
+</form>
 
 <div class="card shadow-sm">
   <div class="table-responsive">
@@ -43,4 +72,56 @@
     </table>
   </div>
 </div>
+
+{% if page_obj.has_other_pages %}
+  <nav aria-label="Sales pagination" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+    <div class="small text-body-secondary">
+      Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} receipts
+    </div>
+    <ul class="pagination pagination-sm mb-0">
+      {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a
+            class="page-link"
+            href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.previous_page_number }}"
+          >
+            Previous
+          </a>
+        </li>
+      {% else %}
+        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+      {% endif %}
+
+      {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+          <li class="page-item active" aria-current="page">
+            <span class="page-link">{{ num }}</span>
+          </li>
+        {% elif num >= page_obj.number|add:"-2" and num <= page_obj.number|add:"2" %}
+          <li class="page-item">
+            <a
+              class="page-link"
+              href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ num }}"
+            >
+              {{ num }}
+            </a>
+          </li>
+        {% endif %}
+      {% endfor %}
+
+      {% if page_obj.has_next %}
+        <li class="page-item">
+          <a
+            class="page-link"
+            href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.next_page_number }}"
+          >
+            Next
+          </a>
+        </li>
+      {% else %}
+        <li class="page-item disabled"><span class="page-link">Next</span></li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}
 {% endblock %}

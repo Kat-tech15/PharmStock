@@ -10,16 +10,30 @@
     </div>
   </div>
 
-  <form method="get" action="{% url 'daily_summary' %}" class="d-flex gap-2 align-items-center no-print">
-    <input
-      type="date"
-      name="date"
-      value="{{ selected_date|date:'Y-m-d' }}"
-      class="form-control form-control-sm"
-    >
-    <button type="submit" class="btn btn-rx btn-sm">Load Date</button>
-    <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm">Print</button>
-  </form>
+    <form method="get" action="{% url 'daily_summary' %}" class="d-flex flex-wrap gap-2 align-items-center no-print">
+      <input
+        type="date"
+        name="date"
+        value="{{ selected_date|date:'Y-m-d' }}"
+        class="form-control form-control-sm"
+        style="width: auto;"
+      >
+      <button type="submit" class="btn btn-rx btn-sm">Load Date</button>
+      <a
+        href="{% url 'daily_summary_csv' %}?date={{ selected_date|date:'Y-m-d' }}"
+        class="btn btn-outline-success btn-sm"
+      >
+        CSV
+      </a>
+      <a
+        href="{% url 'daily_summary_pdf' %}?date={{ selected_date|date:'Y-m-d' }}"
+        class="btn btn-outline-danger btn-sm"
+      >
+        PDF
+      </a>
+      <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm">Print</button>
+    </form>
+
 </div>
 
 <div class="row g-3 mb-4">
