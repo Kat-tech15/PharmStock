@@ -33,7 +33,6 @@
       </button>
     {% endif %}
   </div>
-
 </div>
 
 {% if request.user.role in "OWNER,PHARMACIST" %}
@@ -80,18 +79,19 @@
   </div>
 {% endif %}
 
-<form method="get" class="mb-3">
-  {% if expiring_soon_items %}
-    <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
-      <div>
-        <strong>Expiring within 30 days:</strong>
-        {% for item in expiring_soon_items %}
-          {{ item.name }} ({{ item.expiry_date|date:"Y-m-d" }}){% if not forloop.last %}, {% endif %}
-        {% endfor %}
-      </div>
-      <a href="{% url 'stock_list' %}?filter=expiring" class="btn btn-danger btn-sm">View Expiring</a>
+{% if expiring_soon_items %}
+  <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
+    <div>
+      <strong>Expiring within 30 days:</strong>
+      {% for item in expiring_soon_items %}
+        {{ item.name }} ({{ item.expiry_date|date:"Y-m-d" }}){% if not forloop.last %}, {% endif %}
+      {% endfor %}
     </div>
-  {% endif %}
+    <a href="{% url 'stock_list' %}?filter=expiring" class="btn btn-danger btn-sm">View Expiring</a>
+  </div>
+{% endif %}
+
+<form method="get" class="mb-3">
   <div class="input-group">
     <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search medicine by name...">
     <button class="btn btn-outline-secondary" type="submit">Search</button>
@@ -111,8 +111,7 @@
           <th>Expiry</th>
           <th>Status</th>
           {% if request.user.role in "OWNER,PHARMACIST" %}
-            <th>Save Changes</th>
-            <th>Quick Restock</th>
+            <th class="text-end">Actions</th>
           {% endif %}
         </tr>
       </thead>
@@ -121,55 +120,10 @@
           <tr class="{% if med.is_low_stock %}table-warning{% endif %}">
             <td class="fw-medium">{{ med.name }}</td>
             <td>{{ med.unit }}</td>
-            <td>
-              {% if request.user.role == 'OWNER, PHARMACIST' %}
-                <input 
-                  type="number"
-                  name="unit_price" 
-                  form="edit-med-{{ med.id }}"
-                  value="{{ med.unit_price }}"
-                  step="0.01"
-                  min="0"
-                  class="form-control form-control-sm"
-                  style="width: 95px;"
-                  required
-                >
-              {% else %}
-                {{ med.unit_price }}
-              {% endif %}
-            </td>
+            <td>{{ med.unit_price }}</td>
             <td class="fw-bold">{{ med.stock_quantity }}</td>
-            <td>
-              {% if request.user.role == 'OWNER, PHARMACIST' %}
-                <input 
-                  type="number"
-                  name="reorder_level"
-                  form="edit-med-{{ med.id }}"
-                  value="{{ med.reorder_level }}"
-                  min="0"
-                  class="form-control form-control-sm"
-                  style="width: 75px;"
-                  required
-                >
-              {% else %}
-                {{ med.reorder_level }}
-              {% endif %}
-            </td>
-            <td>
-              {% if request.user.role == 'OWNER, PHARMACIST' %}
-                <input 
-                  type="date"
-                  name="expiry_date"
-                  form="edit-med-{{ med.id }}"
-                  value="{{ med.expiry_date|date:'Y-m-d' }}"
-                  class="form-control form-control-sm"
-                  style="width: 140px;"
-                  required
-                >
-              {% else %}
-                {{ med.expiry_date|default:"-" }}
-              {% endif %}
-              </td>
+            <td>{{ med.reorder_level }}</td>
+            <td>{{ med.expiry_date|date:"Y-m-d"|default:"-" }}</td>
             <td>
               {% if med.is_low_stock %}
                 <span class="badge bg-danger">Restock Needed</span>
@@ -185,29 +139,155 @@
               {% endif %}
             </td>
             {% if request.user.role in "OWNER,PHARMACIST" %}
-              <td>
-                <form id="edit-med-{{ med.id }}" method="post" action="{% url 'edit_medicine' med.id %}">
-                  {% csrf_token %}
-                  <button type="submit" class="btn btn-rx btn-sm">Save</button>
-                </form>
-              </td>
-              <td>
-                <form method="post" action="{% url 'restock_medicine' med.id %}" class="d-flex gap-1">
-                  {% csrf_token %}
-                  <input type="number" name="quantity" min="1" class="form-control form-control-sm" style="width: 72px;" placeholder="Qty" required>
-                  <input type="text" name="note" class="form-control form-control-sm" style="width: 130px;" placeholder="Supplier / note">
-                  <button type="submit" class="btn btn-rx-emerald btn-sm">Add</button>
-                </form>
+              <td class="text-end text-nowrap">
+                <button
+                  type="button"
+                  class="btn btn-rx btn-sm"
+                  data-bs-toggle="modal"
+                  data-bs-target="#edit-modal-{{ med.id }}"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-rx-emerald btn-sm ms-1"
+                  data-bs-toggle="modal"
+                  data-bs-target="#restock-modal-{{ med.id }}"
+                >
+                  Restock
+                </button>
               </td>
             {% endif %}
           </tr>
         {% empty %}
           <tr>
-            <td colspan="8" class="text-center py-4 text-body-secondary">No medicines found.</td>
+            <td colspan="{% if request.user.role in 'OWNER,PHARMACIST' %}8{% else %}7{% endif %}" class="text-center py-4 text-body-secondary">
+              No medicines found.
+            </td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
+
+{% if request.user.role in "OWNER,PHARMACIST" %}
+  {% for med in medicines %}
+    <!-- Login-sized Edit Modal for {{ med.name }} -->
+    <div class="modal fade" id="edit-modal-{{ med.id }}" tabindex="-1" aria-labelledby="edit-label-{{ med.id }}" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content shadow border-0">
+          <div class="modal-body p-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <div>
+                <h2 id="edit-label-{{ med.id }}" class="h5 fw-semibold text-rx mb-0">Edit Medicine</h2>
+                <div class="small text-body-secondary">{{ med.name }} ({{ med.unit }})</div>
+              </div>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form method="post" action="{% url 'edit_medicine' med.id %}">
+              {% csrf_token %}
+              <div class="mb-3">
+                <label for="price-{{ med.id }}" class="form-label">Price (KES)</label>
+                <input
+                  type="number"
+                  id="price-{{ med.id }}"
+                  name="unit_price"
+                  value="{{ med.unit_price }}"
+                  step="0.01"
+                  min="0"
+                  class="form-control"
+                  required
+                >
+              </div>
+              <div class="mb-3">
+                <label for="reorder-{{ med.id }}" class="form-label">Reorder Level</label>
+                <input
+                  type="number"
+                  id="reorder-{{ med.id }}"
+                  name="reorder_level"
+                  value="{{ med.reorder_level }}"
+                  min="0"
+                  class="form-control"
+                  required
+                >
+              </div>
+              <div class="mb-4">
+                <label for="expiry-{{ med.id }}" class="form-label">Expiry Date</label>
+                <input
+                  type="date"
+                  id="expiry-{{ med.id }}"
+                  name="expiry_date"
+                  value="{{ med.expiry_date|date:'Y-m-d' }}"
+                  class="form-control"
+                >
+              </div>
+              <button type="submit" class="btn btn-rx w-100 mb-2">Save Changes</button>
+              <button type="button" class="btn btn-outline-secondary w-100" data-bs-dismiss="modal">Cancel</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Login-sized Restock Modal for {{ med.name }} -->
+    <div class="modal fade" id="restock-modal-{{ med.id }}" tabindex="-1" aria-labelledby="restock-label-{{ med.id }}" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content shadow border-0">
+          <div class="modal-body p-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <div>
+                <h2 id="restock-label-{{ med.id }}" class="h5 fw-semibold text-rx mb-0">Restock Medicine</h2>
+                <div class="small text-body-secondary">
+                  {{ med.name }} ({{ med.unit }}) &middot; {{ med.stock_quantity }} in stock
+                </div>
+              </div>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form method="post" action="{% url 'restock_medicine' med.id %}">
+              {% csrf_token %}
+              <div class="mb-3">
+                <label for="qty-{{ med.id }}" class="form-label">Quantity to Add</label>
+                <input
+                  type="number"
+                  id="qty-{{ med.id }}"
+                  name="quantity"
+                  min="1"
+                  class="form-control"
+                  placeholder="e.g. 25"
+                  required
+                >
+              </div>
+              <div class="mb-4">
+                <label for="note-{{ med.id }}" class="form-label">Supplier / Note (Optional)</label>
+                <input
+                  type="text"
+                  id="note-{{ med.id }}"
+                  name="note"
+                  class="form-control"
+                  placeholder="Supplier invoice or delivery note"
+                >
+              </div>
+              <button type="submit" class="btn btn-rx-emerald w-100 mb-2">Add Stock</button>
+              <button type="button" class="btn btn-outline-secondary w-100" data-bs-dismiss="modal">Cancel</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll(".modal").forEach(function (modalEl) {
+    modalEl.addEventListener("shown.bs.modal", function () {
+      const firstInput = modalEl.querySelector("input:not([type='hidden'])");
+      if (firstInput) firstInput.focus();
+    });
+  });
+</script>
 {% endblock %}

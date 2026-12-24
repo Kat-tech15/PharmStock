@@ -161,7 +161,7 @@ class DailySummaryView(PharmacyRoleRequiredMixin, View):
         raw_date = request.GET.get('date', '').strip()
 
         try:
-            selected_date = date.fromisformat(raw_date) if raw_date else timezone.localdate()
+            selected_date = date.fromisoformat(raw_date) if raw_date else timezone.localdate()
         except ValueError:
             selected_date = timezone.localdate()
 

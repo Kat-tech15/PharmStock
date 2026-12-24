@@ -23,7 +23,6 @@ from accounts.views import HomeRedirectView, PharmacyLoginView
 urlpatterns = [
     path('', HomeRedirectView.as_view(), name='home'),
     path('admin/', admin.site.urls),
-    path('login/', PharmacyLoginView.as_view(), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('accounts/', include('accounts.urls')),
     path('inventory/', include('inventory.urls')),

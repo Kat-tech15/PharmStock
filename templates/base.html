@@ -107,7 +107,7 @@
             <li class="nav-item">
               <a class="nav-link" href="{% url 'sale_list' %}">Sales</a>
             </li>
-            {% if user.role in "OWNER,PHARMACIST" %}
+            {% if user.role in "OWNER" %}
               <li class="nav-item">
                 <a class="nav-link" href="{% url 'stock_movements' %}">Stock Ledger</a>
               </li>
@@ -140,12 +140,32 @@
   </nav>
 
   <main class="container pb-5">
-    {% for message in messages %}
-      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show no-print" role="alert">
-        {{ message }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    {% if messages %}
+      <div
+        id="flashMessages"
+        class="position-fixed end-0 p-2 d-flex flex-column align-items-end gap-1 no-print"
+        style="top: 3.75rem; z-index: 1080; pointer-events: none; max-width: 100vw;"
+      >
+        {% for message in messages %}
+          <div
+            class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show shadow-sm mb-0 py-2 ps-3 small js-auto-dismiss"
+            role="alert"
+            style="width: fit-content; max-width: min(92vw, 460px); padding-right: 2.25rem; pointer-events: auto;"
+          >
+            {{ message }}
+            <button
+              type="button"
+              class="btn-close p-2"
+              style="top: 50%; transform: translateY(-50%);"
+              data-bs-dismiss="alert"
+              aria-label="Close"
+            ></button>
+          </div>
+        {% endfor %}
       </div>
-    {% endfor %}
+    {% endif %}
+
+
 
     {% if user.is_authenticated and low_stock_count %}
       <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 no-print" role="alert">
@@ -163,7 +183,7 @@
   </main>
 
   {% bootstrap_javascript %}
-  <script>
+    <script>
     (function () {
       const btn = document.getElementById("themeToggle");
       function syncLabel() {
@@ -180,8 +200,19 @@
         localStorage.setItem("pharmastock-theme", next);
         syncLabel();
       });
+
+      document.querySelectorAll(".js-auto-dismiss").forEach(function (alertEl) {
+        setTimeout(function () {
+          if (window.bootstrap && window.bootstrap.Alert) {
+            window.bootstrap.Alert.getOrCreateInstance(alertEl).close();
+          } else {
+            alertEl.remove();
+          }
+        }, 4000);
+      });
     })();
   </script>
+
   {% block scripts %}{% endblock %}
 </body>
 </html>
