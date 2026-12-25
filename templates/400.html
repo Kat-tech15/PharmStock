@@ -1,0 +1,18 @@
+{# templates/400.html #}
+{% extends "base.html" %}
+{% block title %}Bad Request | PharmaStock{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-md-6 text-center">
+    <i class="bi bi-exclamation-circle text-danger" style="font-size: 3rem;" aria-hidden="true"></i>
+    <h1 class="h3 fw-semibold mt-3">Invalid Request</h1>
+    <p class="text-body-secondary mb-4">
+      Your browser sent a request that could not be processed.
+    </p>
+    <a href="{% url 'home' %}" class="btn btn-rx d-inline-flex align-items-center text-nowrap">
+      <i class="bi bi-house me-2" aria-hidden="true"></i>Back to Home
+    </a>
+  </div>
+</div>
+{% endblock %}

@@ -2,7 +2,7 @@
 {% block title %}Stock | PharmaStock{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+<div class="d-flex flex-column flex-lg-row justify-content-lg-between align-items-lg-center gap-3 mb-3">
   <div>
     <h1 class="h4 mb-0 text-rx d-flex align-items-center gap-2">
       <i class="bi bi-capsule" style="font-size: 1.25rem;" aria-hidden="true"></i>
@@ -12,61 +12,70 @@
       <i class="bi bi-hospital me-1" aria-hidden="true"></i>{{ request.user.pharmacy.name }}
     </div>
   </div>
-  <div class="d-flex flex-wrap gap-2">
-    <a
-      href="{% url 'stock_list' %}?filter=low"
-      class="btn btn-sm d-inline-flex align-items-center gap-1 {% if active_filter == 'low' %}btn-warning{% else %}btn-outline-warning{% endif %}"
-    >
-      <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-      <span>Low Stock ({{ low_stock_items|length }})</span>
-    </a>
-    <a
-      href="{% url 'stock_list' %}?filter=expiring"
-      class="btn btn-sm d-inline-flex align-items-center gap-1 {% if active_filter == 'expiring' %}btn-danger{% else %}btn-outline-danger{% endif %}"
-    >
-      <i class="bi bi-calendar-x" aria-hidden="true"></i>
-      <span>Expiring 30d ({{ expiring_soon_items|length }})</span>
-    </a>
-    <a
-      href="{% url 'stock_list' %}"
-      class="btn btn-sm d-inline-flex align-items-center gap-1 {% if not active_filter %}btn-secondary{% else %}btn-outline-secondary{% endif %}"
-    >
-      <i class="bi bi-grid" aria-hidden="true"></i>
-      <span>All</span>
-    </a>
-    <a href="{% url 'record_sale' %}" class="btn btn-rx-emerald btn-sm d-inline-flex align-items-center gap-1">
-      <i class="bi bi-cart-plus" aria-hidden="true"></i>
-      <span>New Sale</span>
-    </a>
-    <a
-      href="{% url 'stock_list_csv' %}{% if query_string %}?{{ query_string }}{% endif %}"
-      class="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-1"
-    >
-      <i class="bi bi-filetype-csv" aria-hidden="true"></i>
-      <span>CSV</span>
-    </a>
-    <a
-      href="{% url 'stock_list_pdf' %}{% if query_string %}?{{ query_string }}{% endif %}"
-      class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1"
-    >
-      <i class="bi bi-filetype-pdf" aria-hidden="true"></i>
-      <span>PDF</span>
-    </a>
 
-    {% if request.user.role in "OWNER,PHARMACIST" %}
-      <button
-        type="button"
-        class="btn btn-rx btn-sm d-inline-flex align-items-center gap-1"
-        data-bs-toggle="collapse"
-        data-bs-target="#addMedicineCard"
+  <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-2">
+    {# Group 1: Filter buttons #}
+    <div class="d-grid gap-2 d-md-flex" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+      <a
+        href="{% url 'stock_list' %}?filter=low"
+        class="btn btn-sm d-inline-flex align-items-center justify-content-center gap-1 text-nowrap {% if active_filter == 'low' %}btn-warning{% else %}btn-outline-warning{% endif %}"
       >
-        <i class="bi bi-plus-lg" aria-hidden="true"></i>
-        <span>Add Medicine</span>
-      </button>
-    {% endif %}
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        <span>Low ({{ low_stock_items|length }})</span>
+      </a>
+      <a
+        href="{% url 'stock_list' %}?filter=expiring"
+        class="btn btn-sm d-inline-flex align-items-center justify-content-center gap-1 text-nowrap {% if active_filter == 'expiring' %}btn-danger{% else %}btn-outline-danger{% endif %}"
+      >
+        <i class="bi bi-calendar-x" aria-hidden="true"></i>
+        <span>Exp 30d ({{ expiring_soon_items|length }})</span>
+      </a>
+      <a
+        href="{% url 'stock_list' %}"
+        class="btn btn-sm d-inline-flex align-items-center justify-content-center gap-1 text-nowrap {% if not active_filter %}btn-secondary{% else %}btn-outline-secondary{% endif %}"
+      >
+        <i class="bi bi-grid" aria-hidden="true"></i>
+        <span>All</span>
+      </a>
+    </div>
+
+    {# Group 2: Primary actions & exports #}
+    <div class="d-grid gap-2 d-md-flex" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+      <a
+        href="{% url 'record_sale' %}"
+        class="btn btn-rx-emerald btn-sm d-inline-flex align-items-center justify-content-center gap-1 text-nowrap"
+      >
+        <i class="bi bi-cart-plus" aria-hidden="true"></i>
+        <span>New Sale</span>
+      </a>
+      {% if request.user.role == "OWNER" or request.user.role == "PHARMACIST" %}
+        <button
+          type="button"
+          class="btn btn-rx btn-sm d-inline-flex align-items-center justify-content-center gap-1 text-nowrap"
+          data-bs-toggle="collapse"
+          data-bs-target="#addMedicineCard"
+        >
+          <i class="bi bi-plus-lg" aria-hidden="true"></i>
+          <span>Add Medicine</span>
+        </button>
+        <a
+          href="{% url 'stock_list_csv' %}{% if query_string %}?{{ query_string }}{% endif %}"
+          class="btn btn-outline-success btn-sm d-inline-flex align-items-center justify-content-center gap-1 text-nowrap"
+        >
+          <i class="bi bi-filetype-csv" aria-hidden="true"></i>
+          <span>CSV</span>
+        </a>
+        <a
+          href="{% url 'stock_list_pdf' %}{% if query_string %}?{{ query_string }}{% endif %}"
+          class="btn btn-outline-danger btn-sm d-inline-flex align-items-center justify-content-center gap-1 text-nowrap"
+        >
+          <i class="bi bi-filetype-pdf" aria-hidden="true"></i>
+          <span>PDF</span>
+        </a>
+      {% endif %}
+    </div>
   </div>
 </div>
-
 
 {% if request.user.role in "OWNER,PHARMACIST" %}
   <div class="collapse mb-4" id="addMedicineCard">
